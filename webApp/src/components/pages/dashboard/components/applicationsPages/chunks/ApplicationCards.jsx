@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { setUpdateDrawerOpen, setUpdateObject, setAppliedApplications } from '../../../../../redux/appSlice';
+import { setUpdateDrawerOpen, setUpdateObject, setAppliedApplications, setTotalPage } from '../../../../../redux/appSlice';
 import { useDispatch, useSelector } from 'react-redux';
 import applicationService from '../../../../../../services/applicationService';
 
@@ -109,6 +109,8 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
         if (!res?.success) {
           throw new Error(res?.message || 'Failed to load applications.');
         }
+
+        dispatch(setTotalPage(res.data.totalPages || 0))
 
         const list = Array.isArray(res.data)
           ? res.data
