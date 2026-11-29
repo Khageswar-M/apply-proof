@@ -9,10 +9,12 @@ import com.applyproof.applicationservice.dto.response.PagedResponse;
 import com.applyproof.applicationservice.service.ApplicationService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/applications")
@@ -28,8 +30,9 @@ public class ApplicationController {
 
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<ApplicationResponse>>> getAllApplications(){
-        List<ApplicationResponse> applications = service.getAllApplications();
+    public ResponseEntity<ApiResponse<List<ApplicationResponse>>> getAllApplications(
+            @RequestHeader("X-User-Id") UUID authenticatedUserId) {
+        List<ApplicationResponse> applications = service.getAllApplications(authenticatedUserId.toString());
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -42,11 +45,16 @@ public class ApplicationController {
     @GetMapping("/{userId}")
     public ResponseEntity<ApiResponse<PagedResponse<ApplicationResponse>>> getApplicationByUserId(
             @PathVariable String userId,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ){
+        if (!isAuthenticatedUser(userId, authenticatedUserId)) {
+            return forbidden();
+        }
+
         PagedResponse<ApplicationResponse> applications  =
-                service.getAllApplicationsByUserId(userId, page, size);
+                service.getAllApplicationsByUserId(authenticatedUserId.toString(), page, size);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -61,9 +69,13 @@ public class ApplicationController {
     @PutMapping("/{applicationId}")
     public ResponseEntity<ApiResponse<ApplicationResponse>> updateApplication(
             @PathVariable String applicationId,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId,
             @Valid @RequestBody ApplicationUpdateRequest request
             ){
-        ApplicationResponse response = service.updateApplication(applicationId, request);
+        ApplicationResponse response = service.updateApplication(
+                applicationId,
+                authenticatedUserId.toString(),
+                request);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -75,9 +87,14 @@ public class ApplicationController {
 
     @PostMapping()
     public ResponseEntity<ApiResponse<ApplicationResponse>> createApplication(
+            @RequestHeader("X-User-Id") UUID authenticatedUserId,
             @Valid @RequestBody ApplicationCreateRequest request
             ){
-        ApplicationResponse response = service.createApplication(request);
+        if (!isAuthenticatedUser(request.userId(), authenticatedUserId)) {
+            return forbidden();
+        }
+
+        ApplicationResponse response = service.createApplication(authenticatedUserId.toString(), request);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -89,9 +106,10 @@ public class ApplicationController {
 
     @DeleteMapping("/{applicationId}")
     public ResponseEntity<ApiResponse<Void>> deleteApplication(
-            @PathVariable String applicationId
+            @PathVariable String applicationId,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId
     ){
-        service.deleteApplication(applicationId);
+        service.deleteApplication(applicationId, authenticatedUserId.toString());
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -105,13 +123,17 @@ public class ApplicationController {
     public ResponseEntity<ApiResponse<PagedResponse<ApplicationResponse>>>
     searchByCompanyName(
             @RequestBody SearchCompanyByNameRequest request,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
+        if (!isAuthenticatedUser(request.userId(), authenticatedUserId)) {
+            return forbidden();
+        }
 
         PagedResponse<ApplicationResponse> companies =
                 service.searchByCompany(
-                        request.userId(),
+                        authenticatedUserId.toString(),
                         request.companyName(),
                         page,
                         size
@@ -123,5 +145,21 @@ public class ApplicationController {
                         companies
                 )
         );
+    }
+
+    private boolean isAuthenticatedUser(String requestedUserId, UUID authenticatedUserId) {
+        if (requestedUserId == null) {
+            return false;
+        }
+        try {
+            return UUID.fromString(requestedUserId).equals(authenticatedUserId);
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
+    }
+
+    private <T> ResponseEntity<ApiResponse<T>> forbidden() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiResponse.failure("You are not authorized to access this user's data", null));
     }
 }

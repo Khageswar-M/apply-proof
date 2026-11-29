@@ -25,20 +25,6 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
     }
 
     @Override
-    public List<StatsResponse> getAllStats() {
-        List<DailyApplicationStats> allStats = repository.findAll();
-
-        log.info("All application stats fetched successfully");
-
-        return allStats.stream()
-                .map(stat -> StatsResponse.builder()
-                        .date(stat.getApplyDate())
-                        .count(stat.getApplyCount())
-                        .build())
-                .toList();
-    }
-
-    @Override
     public void recordApplication(UUID userId, LocalDate date) {
         // 1. Try to bump an existing row for that day
         int updated = repository.increment(userId, date);

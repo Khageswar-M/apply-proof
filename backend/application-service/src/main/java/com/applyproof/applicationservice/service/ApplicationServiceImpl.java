@@ -40,11 +40,11 @@ public class ApplicationServiceImpl implements ApplicationService{
     }
 
     @Override
-    public List<ApplicationResponse> getAllApplications() {
+    public List<ApplicationResponse> getAllApplications(String userId) {
 
-        List<JobApplications> applications = repository.findAll();
+        List<JobApplications> applications = repository.findByUserId(UUID.fromString(userId));
 
-        log.info("All applications fetched successfully.");
+        log.info("Applications fetched successfully for userId: {}", userId);
 
         return applications.stream()
                 .map(application -> ApplicationResponse.builder()
@@ -105,10 +105,11 @@ public class ApplicationServiceImpl implements ApplicationService{
     @Override
     public ApplicationResponse updateApplication(
             String applicationId,
+            String userId,
             ApplicationUpdateRequest request) {
 
         JobApplications existingApplication =
-                repository.findById(UUID.fromString(applicationId))
+                repository.findByIdAndUserId(UUID.fromString(applicationId), UUID.fromString(userId))
                         .orElseThrow(() ->
                                 new ApplicationNotFoundException("Job application not found!"));
 
@@ -127,10 +128,10 @@ public class ApplicationServiceImpl implements ApplicationService{
     }
 
     @Override
-    public ApplicationResponse createApplication(ApplicationCreateRequest request) {
+    public ApplicationResponse createApplication(String userId, ApplicationCreateRequest request) {
 
         JobApplications jobApplications = JobApplications.builder()
-                .userId(UUID.fromString(request.userId()))
+                .userId(UUID.fromString(userId))
                 .companyName(request.companyName())
                 .jobBoard(request.jobBoard())
                 .jobRole(request.jobRole())
@@ -155,11 +156,13 @@ public class ApplicationServiceImpl implements ApplicationService{
     }
 
     @Override
-    public void deleteApplication(String applicationId) {
-        JobApplications jobApplication = repository.findById(UUID.fromString(applicationId))
+    public void deleteApplication(String applicationId, String userId) {
+        JobApplications jobApplication = repository.findByIdAndUserId(
+                        UUID.fromString(applicationId),
+                        UUID.fromString(userId))
                 .orElseThrow(() -> new ApplicationNotFoundException("Application not found"));
 
-        repository.deleteById(UUID.fromString(applicationId));
+        repository.delete(jobApplication);
 
         log.info("Application deleted successfully {}", applicationId);
     }

@@ -7,6 +7,8 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 public class AuthTokenServiceImpl implements AuthTokenService {
 
@@ -17,10 +19,10 @@ public class AuthTokenServiceImpl implements AuthTokenService {
     }
 
     @Override
-    public TokenPair issue(String email) {
+    public TokenPair issue(String email, String userId) {
         return new TokenPair(
-                jwtUtil.generateAccessToken(email),
-                jwtUtil.generateRefreshToken(email));
+                jwtUtil.generateAccessToken(email, userId),
+                jwtUtil.generateRefreshToken(email, userId));
     }
 
     @Override
@@ -36,6 +38,16 @@ public class AuthTokenServiceImpl implements AuthTokenService {
             throw new InvalidTokenException("Not a refresh token");
         }
 
-        return issue(claims.getSubject());             // new access + new refresh token
+        String userId = claims.get("userId", String.class);
+        if (userId == null || userId.isBlank()) {
+            throw new InvalidTokenException("Refresh token has no user identity");
+        }
+        try {
+            UUID.fromString(userId);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidTokenException("Refresh token has an invalid user identity");
+        }
+
+        return issue(claims.getSubject(), userId);
     }
 }

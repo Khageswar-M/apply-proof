@@ -10,12 +10,17 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface ApplicationRepository extends JpaRepository<JobApplications, UUID> {
 
     Page<JobApplications> findByUserId(UUID userId, Pageable pageable);
+
+    List<JobApplications> findByUserId(UUID userId);
+
+    Optional<JobApplications> findByIdAndUserId(UUID id, UUID userId);
 
     Page<JobApplications> findByUserIdAndCompanyNameStartingWith(UUID userId, String companyName, Pageable pageable);
 

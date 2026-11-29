@@ -8,15 +8,15 @@ import com.applyproof.applicationservice.dto.response.PagedResponse;
 import java.util.List;
 
 public interface ApplicationService {
-    List<ApplicationResponse> getAllApplications();
+    List<ApplicationResponse> getAllApplications(String userId);
 
     PagedResponse<ApplicationResponse> getAllApplicationsByUserId(String userId, int page, int size);
 
-    ApplicationResponse updateApplication(String applicationId, ApplicationUpdateRequest request);
+    ApplicationResponse updateApplication(String applicationId, String userId, ApplicationUpdateRequest request);
 
-    ApplicationResponse createApplication(ApplicationCreateRequest request);
+    ApplicationResponse createApplication(String userId, ApplicationCreateRequest request);
 
-    void deleteApplication(String applicationId);
+    void deleteApplication(String applicationId, String userId);
 
     PagedResponse<ApplicationResponse> searchByCompany(String userId, String companyName, int page, int size);
 
