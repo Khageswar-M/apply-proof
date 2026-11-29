@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { setUpdateDrawerOpen, setUpdateObject, setAppliedApplications, setTotalPage } from '../../../../../redux/appSlice';
+import { setUpdateDrawerOpen, setUpdateObject, setAppliedApplications, setTotalPage, setPageNumber } from '../../../../../redux/appSlice';
 import { useDispatch, useSelector } from 'react-redux';
 import applicationService from '../../../../../../services/applicationService';
+import PaginationControls from './PaginationControls';
 
 const DEFAULT_USER_ID = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30';
 
@@ -90,13 +91,17 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
     (state) => state.app.pageNumber
   );
 
+  const totalPage = useSelector(
+    (state) => state.app.totalPage
+  )
+
   console.log("Current Page: ", currentPage);
 
   // const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusError, setStatusError] = useState('');
-  
+
 
   useEffect(() => {
     let cancelled = false;
@@ -134,7 +139,7 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
     return () => {
       cancelled = true;
     };
-  }, [userId, dispatch]);
+  }, [userId, currentPage, dispatch]);
 
   const applications = (Array.isArray(appliedApplications) ? appliedApplications : []).map(toCard).sort(
     (a, b) => new Date(b.appliedDateTime) - new Date(a.appliedDateTime)
@@ -191,126 +196,141 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
 
   return (
     <div className="flex w-full flex-col gap-3 pb-5">
+
+
       {statusError && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
           {statusError}
         </div>
       )}
+
+
       <section className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {applications.map((app) => (
-        <article
-          key={app.id}
-          className="flex min-w-0 flex-col rounded-xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
-        >
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${getAvatarColor(app.company)}`}
-              >
-                {getInitial(app.company)}
+        {applications.map((app) => (
+          <article
+            key={app.id}
+            className="flex min-w-0 flex-col rounded-xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${getAvatarColor(app.company)}`}
+                >
+                  {getInitial(app.company)}
+                </div>
+
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold text-slate-900" title={app.company}>
+                    {app.company}
+                  </h3>
+                </div>
               </div>
 
-              <div className="min-w-0">
-                <h3 className="truncate text-sm font-semibold text-slate-900" title={app.company}>
-                  {app.company}
-                </h3>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation(); // the card itself is clickable, so don't fire it twice
+                    handleUpdate(app);
+                  }}
+                  aria-label={`Edit ${app.company}`}
+                  title="Edit"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-teal-50 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px] leading-none">edit_square</span>
+                </button>
+
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold tracking-wide ring-1 ring-inset ${STATUS_STYLES[app.status] || 'bg-slate-100 text-slate-600 ring-slate-200'
+                    }`}
+                >
+                  {formatStatus(app.status)}
+                </span>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            {/* Position */}
+            <p className="mt-3 truncate text-sm font-medium text-slate-800" title={app.position}>
+              {app.position}
+            </p>
+
+            {/* Source & date */}
+            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
+              <span className="material-symbols-outlined text-base leading-none">
+                {SOURCE_ICONS[app.source] || 'travel_explore'}
+              </span>
+              <span>{app.source}</span>
+              <span aria-hidden="true">·</span>
+              <span>Applied {app.appliedDate}</span>
+            </div>
+
+            {/* Bottom section */}
+            <div className="mt-auto pt-4">
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation(); // the card itself is clickable, so don't fire it twice
-                  handleUpdate(app);
-                }}
-                aria-label={`Edit ${app.company}`}
-                title="Edit"
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-teal-50 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 cursor-pointer"
+                onClick={() => onResumeView?.(app)}
+                aria-label={`View resume ${app.resume}`}
+                className="group flex w-full items-center justify-between gap-2 border-t border-stone-100 pt-3 text-left text-xs text-slate-600 transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
               >
-                <span className="material-symbols-outlined text-[16px] leading-none">edit_square</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="material-symbols-outlined !text-sm shrink-0 leading-none">
+                    description
+                  </span>
+                  <span className="truncate">{app.resume}</span>
+                </span>
+                <span className="material-symbols-outlined shrink-0 !text-sm leading-none text-slate-400 group-hover:text-teal-700">
+                  visibility
+                </span>
               </button>
 
-              <span
-                className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold tracking-wide ring-1 ring-inset ${STATUS_STYLES[app.status] || 'bg-slate-100 text-slate-600 ring-slate-200'
-                  }`}
-              >
-                {formatStatus(app.status)}
-              </span>
-            </div>
-          </div>
-
-          {/* Position */}
-          <p className="mt-3 truncate text-sm font-medium text-slate-800" title={app.position}>
-            {app.position}
-          </p>
-
-          {/* Source & date */}
-          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
-            <span className="material-symbols-outlined text-base leading-none">
-              {SOURCE_ICONS[app.source] || 'travel_explore'}
-            </span>
-            <span>{app.source}</span>
-            <span aria-hidden="true">·</span>
-            <span>Applied {app.appliedDate}</span>
-          </div>
-
-          {/* Bottom section */}
-          <div className="mt-auto pt-4">
-            <button
-              type="button"
-              onClick={() => onResumeView?.(app)}
-              aria-label={`View resume ${app.resume}`}
-              className="group flex w-full items-center justify-between gap-2 border-t border-stone-100 pt-3 text-left text-xs text-slate-600 transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-            >
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span className="material-symbols-outlined !text-sm shrink-0 leading-none">
-                  description
-                </span>
-                <span className="truncate">{app.resume}</span>
-              </span>
-              <span className="material-symbols-outlined shrink-0 !text-sm leading-none text-slate-400 group-hover:text-teal-700">
-                visibility
-              </span>
-            </button>
-
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <div className="relative shrink-0">
-                <select
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value) handleStatusChange(app.id, e.target.value);
-                  }}
-                  aria-label={`Update status for ${app.company}`}
-                  className="cursor-pointer appearance-none rounded-md border border-stone-200 bg-white py-1 pl-2.5 pr-7 text-xs font-medium text-slate-700 outline-none transition-colors hover:border-stone-300 focus-visible:ring-2 focus-visible:ring-teal-500"
-                >
-                  <option value="" disabled>
-                    Update status
-                  </option>
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {formatStatus(s)}
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <div className="relative shrink-0">
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) handleStatusChange(app.id, e.target.value);
+                    }}
+                    aria-label={`Update status for ${app.company}`}
+                    className="cursor-pointer appearance-none rounded-md border border-stone-200 bg-white py-1 pl-2.5 pr-7 text-xs font-medium text-slate-700 outline-none transition-colors hover:border-stone-300 focus-visible:ring-2 focus-visible:ring-teal-500"
+                  >
+                    <option value="" disabled>
+                      Update status
                     </option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-base leading-none text-slate-500">
-                  keyboard_arrow_down
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {formatStatus(s)}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="material-symbols-outlined pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-base leading-none text-slate-500">
+                    keyboard_arrow_down
+                  </span>
+                </div>
+
+                <span
+                  className={`truncate text-right text-xs ${REFERENCE_STYLES[app.status] || 'text-slate-500'}`}
+                  title={app.reference}
+                >
+                  {app.reference}
                 </span>
               </div>
-
-              <span
-                className={`truncate text-right text-xs ${REFERENCE_STYLES[app.status] || 'text-slate-500'}`}
-                title={app.reference}
-              >
-                {app.reference}
-              </span>
             </div>
-          </div>
-        </article>
-      ))}
+          </article>
+        ))}
       </section>
+
+      {
+        <PaginationControls
+          currentPage={currentPage + 1}
+          totalPages={totalPage}
+          onPageChange={(page) => dispatch(setPageNumber(page - 1))}
+        />
+      }
+
     </div>
+
+
   );
 };
 
