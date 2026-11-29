@@ -1,12 +1,13 @@
 
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import authService from "../../services/authService";
+import { getStoredUserId } from "../utils/userStorage";
 
 export const restoreSession = createAsyncThunk(
     "app/restoreSession",
     async (_, { rejectWithValue }) => {
         const user = {
-            userId: localStorage.getItem("userId"),
+            userId: getStoredUserId(),
             email: localStorage.getItem("email"),
         };
 

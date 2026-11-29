@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import applicationService from '../../../../../../services/applicationService';
 import { setAppliedApplications, setPageNumber, setTotalPage } from '../../../../../redux/appSlice';
+import { getStoredUserId } from '../../../../../utils/userStorage';
 
 const dateFilters = [
     'All',
@@ -24,15 +25,13 @@ const statuses = [
 ];
 
 
-const DEFAULT_USER_ID = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30';
-
-
 const Filters = ({
     totalApplications = 18,
     onFilterChange,
 }) => {
 
     const dispatch = useDispatch();
+    const userId = getStoredUserId();
     const pageCurrent = useSelector(
         (state) => state.app.pageNumber
     );
@@ -50,37 +49,37 @@ const Filters = ({
             switch (active) {
                 case 'All':
                     res = await applicationService.getApplicationsByUserId(
-                        DEFAULT_USER_ID, currentPage, size
+                        userId, currentPage, size
                     );
                     break;
 
                 case 'Latest':
                     res = await applicationService.filterLatestApplications(
-                        DEFAULT_USER_ID, currentPage, size
+                        userId, currentPage, size
                     );
                     break;
 
                 case 'Last Week':
                     res = await applicationService.filterLastWeekApplications(
-                        DEFAULT_USER_ID, currentPage, size
+                        userId, currentPage, size
                     );
                     break;
 
                 case 'Last Month':
                     res = await applicationService.filterLastMonthApplications(
-                        DEFAULT_USER_ID, currentPage, size
+                        userId, currentPage, size
                     );
                     break;
 
                 case 'Last 6 Months':
                     res = await applicationService.filterLastSixMonthApplications(
-                        DEFAULT_USER_ID, currentPage, size
+                        userId, currentPage, size
                     );
                     break;
 
                 case 'Last Year':
                     res = await applicationService.filterLastYearApplications(
-                        DEFAULT_USER_ID, currentPage, size
+                        userId, currentPage, size
                     );
                     break;
 

@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import analyticsService from '../../../../../../services/analyticsService'; // adjust path
 import applicationService from '../../../../../../services/applicationService'; // adjust path
-
-const DEFAULT_USER_ID = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30';
+import { getStoredUserId } from '../../../../../utils/userStorage';
 
 // statuses that count as an "active round"
 const INTERVIEW_STATUSES = ['INTERVIEW_CALL', 'INTERVIEWED', 'FINAL_ROUND'];
@@ -25,7 +24,7 @@ const joinCompanies = (apps, max = 3) => {
     return names.length > max ? `${shown} +${names.length - max}` : shown;
 };
 
-const Cards = ({ userId = DEFAULT_USER_ID, weeklyGoal = 7 }) => {
+const Cards = ({ userId = getStoredUserId(), weeklyGoal = 7 }) => {
     const [stats, setStats] = useState([]);
     const [applications, setApplications] = useState([]);
     const [loading, setLoading] = useState(true);

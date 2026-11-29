@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { setUpdateDrawerOpen, setUpdateObject, setAppliedApplications, setTotalPage, setPageNumber } from '../../../../../redux/appSlice';
 import { useDispatch, useSelector } from 'react-redux';
 import applicationService from '../../../../../../services/applicationService';
+import { getStoredUserId } from '../../../../../utils/userStorage';
 import PaginationControls from './PaginationControls';
-
-const DEFAULT_USER_ID = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30';
 
 // Keys now match the backend enum values exactly
 const STATUS_STYLES = {
@@ -80,7 +79,7 @@ const getAvatarColor = (name = '') =>
 
 const getInitial = (name = '') => name.trim().charAt(0).toUpperCase();
 
-const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeView }) => {
+const ApplicationCards = ({ userId = getStoredUserId(), onStatusChange, onResumeView }) => {
   const dispatch = useDispatch(); // hooks first
   // Read shared applications from Redux
   const appliedApplications = useSelector(

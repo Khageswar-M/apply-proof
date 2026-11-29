@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import analyticsService from '../../../../../../services/analyticsService';
-
-const DEFAULT_USER_ID = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30';
+import { getStoredUserId } from '../../../../../utils/userStorage';
 
 /* ---------- date helpers (local time, not UTC) ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -49,7 +48,7 @@ const calcStreaks = (countByDay) => {
 const cardClass =
     'box-border flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm';
 
-const StreakCount = ({ userId = DEFAULT_USER_ID, dailyTarget = 8 }) => {
+const StreakCount = ({ userId = getStoredUserId(), dailyTarget = 8 }) => {
     const [countByDay, setCountByDay] = useState({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');

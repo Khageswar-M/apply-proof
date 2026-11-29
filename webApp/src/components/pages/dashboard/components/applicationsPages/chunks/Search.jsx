@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { setAppliedApplications } from '../../../../../redux/appSlice';
 import applicationService from '../../../../../../services/applicationService';
+import { getStoredUserId } from '../../../../../utils/userStorage';
 
 const getApplications = (data) => {
     if (Array.isArray(data?.content)) return data.content;
@@ -16,7 +17,7 @@ const Search = ({ onSearch }) => {
     const [error, setError] = useState('');
     const requestId = useRef(0);
     const dispatch = useDispatch();
-    const userId = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30';
+    const userId = getStoredUserId();
 
     const handleSearch = async (e) => {
         e.preventDefault();
