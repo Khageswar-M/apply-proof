@@ -18,6 +18,10 @@ export const restoreSession = createAsyncThunk(
         const result = await authService.refresh();
 
         if (!result.success) {
+            if (result.status === 401 || result.status === 403) {
+                localStorage.removeItem("userId");
+                localStorage.removeItem("email");
+            }
             return rejectWithValue(result.message);
         }
 

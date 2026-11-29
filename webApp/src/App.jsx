@@ -5,7 +5,8 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom
 import LandingPage from './components/screens/LandingPageScreen'
 import AuthScreen from './components/screens/AuthScreen'
 import ApplicationsScreen from './components/screens/ApplicationsScreen'
-import { restoreSession } from './components/redux/appSlice'
+import { logoutSucceeded, restoreSession } from './components/redux/appSlice'
+import { AUTH_SESSION_EXPIRED_EVENT } from './components/api/authSessionEvents'
 
 import Dashboard from './components/pages/dashboard/components/dashboardPages/Dashboard'
 import Applications from './components/pages/dashboard/components/applicationsPages/Applications'
@@ -32,6 +33,17 @@ const AppRoutes = () => {
 
   useEffect(() => {
     dispatch(restoreSession())
+  }, [dispatch])
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      dispatch(logoutSucceeded())
+      localStorage.removeItem('userId')
+      localStorage.removeItem('email')
+    }
+
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpired)
+    return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpired)
   }, [dispatch])
 
   return (
