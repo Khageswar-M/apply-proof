@@ -1,8 +1,8 @@
 
 import React, { useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import applicationService from '../../../../../../services/applicationService';
-import { setAppliedApplications } from '../../../../../redux/appSlice';
+import { setAppliedApplications, setPageNumber } from '../../../../../redux/appSlice';
 
 const dateFilters = [
     'All',
@@ -33,15 +33,17 @@ const Filters = ({
 }) => {
 
     const dispatch = useDispatch();
+    const pageCurrent = useSelector(
+        (state) => state.app.pageNumber
+    );
 
     const [activeFilter, setActiveFilter] = useState('All');
     const [selectedStatus, setSelectedStatus] = useState('All');
 
-    const [page, setPage] = useState(0);
     const [size, setSize] = useState(10);
 
 
-    const filterApplications = async (active, currentPage = page) => {
+    const filterApplications = async (active, currentPage = pageCurrent) => {
         try {
             let res;
 
@@ -101,7 +103,7 @@ const Filters = ({
 
     const handleDateFilter = (filter) => {
         setActiveFilter(filter);
-        setPage(0);
+        dispatch(setPageNumber(0));
 
         onFilterChange?.({
             dateFilter: filter,
