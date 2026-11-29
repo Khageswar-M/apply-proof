@@ -85,12 +85,18 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
   const appliedApplications = useSelector(
     (state) => state.app.appliedApplications
   );
+
+  const currentPage = useSelector(
+    (state) => state.app.pageNumber
+  );
+
+  console.log("Current Page: ", currentPage);
+
   // const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusError, setStatusError] = useState('');
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  
 
   useEffect(() => {
     let cancelled = false;
@@ -99,7 +105,7 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
       setLoading(true);
       setStatusError('');
       try {
-        const res = await applicationService.getApplicationsByUserId(userId, 0, 10);
+        const res = await applicationService.getApplicationsByUserId(userId, currentPage, 10);
         if (!res?.success) {
           throw new Error(res?.message || 'Failed to load applications.');
         }
