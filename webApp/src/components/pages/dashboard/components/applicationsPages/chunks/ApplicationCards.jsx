@@ -246,7 +246,7 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
 
           {/* Source & date */}
           <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
-            <span className="material-symbols-outlined text-base leading-none !text-sm">
+            <span className="material-symbols-outlined text-base leading-none">
               {SOURCE_ICONS[app.source] || 'travel_explore'}
             </span>
             <span>{app.source}</span>
@@ -263,7 +263,7 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
               className="group flex w-full items-center justify-between gap-2 border-t border-stone-100 pt-3 text-left text-xs text-slate-600 transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
             >
               <span className="flex min-w-0 items-center gap-1.5">
-                <span className="material-symbols-outlined !text-sm shrink-0 text-base leading-none">
+                <span className="material-symbols-outlined !text-sm shrink-0 leading-none">
                   description
                 </span>
                 <span className="truncate">{app.resume}</span>

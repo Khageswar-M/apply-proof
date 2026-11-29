@@ -156,7 +156,7 @@ const Filters = ({
                     value={selectedStatus}
                     onChange={(e) => handleStatusFilter(e.target.value)}
                     aria-label="Filter by application status"
-                    className="w-full min-w-[170px] cursor-pointer appearance-none rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-8 text-[10px] font-medium text-slate-700 outline-none transition-colors hover:border-stone-300 focus:border-teal-600"
+                    className="w-full min-w-42.5 cursor-pointer appearance-none rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-8 text-[10px] font-medium text-slate-700 outline-none transition-colors hover:border-stone-300 focus:border-teal-600"
                 >
                     {statuses.map((status) => (
                         <option key={status} value={status}>

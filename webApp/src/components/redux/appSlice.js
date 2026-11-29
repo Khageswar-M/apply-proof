@@ -30,7 +30,8 @@ const initialState = {
     authStatus: "checking",
     currentUser: null,
     appliedApplications: [],
-    pageNumber: 0
+    pageNumber: 0,
+    totalPage: 0
 };
 
 const appSlice = createSlice({
@@ -71,6 +72,10 @@ const appSlice = createSlice({
 
         setPageNumber: (state, action) => {
             state.pageNumber = action.payload;
+        },
+
+        setTotalPage: (state, action) => {
+            state.totalPage = action.payload;
         }
     },
 
@@ -100,7 +105,8 @@ export const {
     loginSucceeded,
     logoutSucceeded,
     setAppliedApplications,
-    setPageNumber
+    setPageNumber,
+    setTotalPage
 } = appSlice.actions;
 
 export default appSlice.reducer;
