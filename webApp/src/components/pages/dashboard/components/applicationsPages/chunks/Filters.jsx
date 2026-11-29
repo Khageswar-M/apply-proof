@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import applicationService from '../../../../../../services/applicationService';
-import { setAppliedApplications, setPageNumber } from '../../../../../redux/appSlice';
+import { setAppliedApplications, setPageNumber, setTotalPage } from '../../../../../redux/appSlice';
 
 const dateFilters = [
     'All',
@@ -92,9 +92,13 @@ const Filters = ({
                 throw new Error(res?.message || 'Failed to filter applications');
             }
 
+            console.log("Total Pages: ", res.data?.totalPages);
+
             const list = res.data?.content ?? [];
 
+            dispatch(setTotalPage(res.data.totalPages || 1));
             dispatch(setAppliedApplications(list));
+            
 
         } catch (error) {
             console.error('Data filtering failed:', error);
