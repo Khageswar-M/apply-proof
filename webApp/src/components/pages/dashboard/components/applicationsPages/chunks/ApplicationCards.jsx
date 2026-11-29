@@ -101,6 +101,8 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusError, setStatusError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deletingApplicationId, setDeletingApplicationId] = useState(null);
 
 
   useEffect(() => {
@@ -148,6 +150,42 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
   const handleUpdate = (application) => {
     dispatch(setUpdateObject(application));
     dispatch(setUpdateDrawerOpen(true));
+  };
+
+  const handleDelete = async (application) => {
+    const confirmed = window.confirm(
+      `Delete the application for ${application.company}? This cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setDeleteError('');
+    setDeletingApplicationId(application.id);
+
+    try {
+      const result = await applicationService.deleteApplication(application.id);
+
+      if (!result?.success) {
+        throw new Error(result?.message || 'Failed to delete application.');
+      }
+
+      const updatedApplications = appliedApplications.filter(
+        (item) => item.id !== application.id
+      );
+      dispatch(setAppliedApplications(updatedApplications));
+
+      if (updatedApplications.length === 0) {
+        if (currentPage > 0) {
+          dispatch(setPageNumber(currentPage - 1));
+        } else {
+          dispatch(setTotalPage(0));
+        }
+      }
+    } catch (deleteError) {
+      setDeleteError(deleteError?.message || 'Failed to delete application.');
+    } finally {
+      setDeletingApplicationId(null);
+    }
   };
 
   const handleStatusChange = async (id, status) => {
@@ -203,6 +241,11 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
           {statusError}
         </div>
       )}
+      {deleteError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          {deleteError}
+        </div>
+      )}
 
 
       <section className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -212,7 +255,7 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
             className="flex min-w-0 flex-col rounded-xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${getAvatarColor(app.company)}`}
@@ -227,7 +270,7 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -239,6 +282,25 @@ const ApplicationCards = ({ userId = DEFAULT_USER_ID, onStatusChange, onResumeVi
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-teal-50 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px] leading-none">edit_square</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    handleDelete(app);
+                  }}
+                  disabled={Boolean(deletingApplicationId)}
+                  aria-label={
+                    deletingApplicationId === app.id
+                      ? `Deleting ${app.company}`
+                      : `Delete ${app.company}`
+                  }
+                  aria-busy={deletingApplicationId === app.id}
+                  title="Delete"
+                  className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
                 </button>
 
                 <span

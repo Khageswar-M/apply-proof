@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 
@@ -56,10 +56,48 @@ const AppRoutes = () => {
   )
 }
 
-const App = () => (
-  <BrowserRouter>
-    <AppRoutes />
-  </BrowserRouter>
+const DesktopOnlyNotice = () => (
+  <main className='flex min-h-screen w-full items-center justify-center bg-canvas p-4 sm:p-6'>
+    <section
+      aria-labelledby='desktop-only-title'
+      className='w-full max-w-lg rounded-2xl border border-line bg-white p-6 text-center shadow-sm sm:p-8'
+    >
+      <h1 id='desktop-only-title' className='text-xl font-bold text-neutral-900 sm:text-2xl'>
+        Mobile and tablet access is under development
+      </h1>
+      <p className='mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base'>
+        Please use a desktop or laptop to access ApplyProof for now. Thank you
+        for your cooperation and understanding.
+      </p>
+    </section>
+  </main>
 )
+
+const DESKTOP_MEDIA_QUERY = '(min-width: 1200px)'
+
+const App = () => {
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia(DESKTOP_MEDIA_QUERY).matches
+  )
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia(DESKTOP_MEDIA_QUERY)
+    const updateViewport = (event) => setIsDesktop(event.matches)
+
+    desktopQuery.addEventListener('change', updateViewport)
+
+    return () => desktopQuery.removeEventListener('change', updateViewport)
+  }, [])
+
+  if (!isDesktop) {
+    return <DesktopOnlyNotice />
+  }
+
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  )
+}
 
 export default App
