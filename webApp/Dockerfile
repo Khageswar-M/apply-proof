@@ -7,9 +7,8 @@ RUN npm ci
 
 COPY . .
 
-ARG VITE_API_BASE_URL
-RUN test -n "$VITE_API_BASE_URL" || (echo "VITE_API_BASE_URL must be supplied at build time" && exit 1)
-ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ARG VITE_API_BASE_URL=http://localhost:4004
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
 RUN npm run build
 
