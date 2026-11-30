@@ -27,6 +27,14 @@ public class RateLimitExceptionHandler {
         );
     }
 
+    public Mono<Void> serviceUnavailable(ServerWebExchange exchange) {
+        return writeResponse(
+                exchange,
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Request protection service is temporarily unavailable."
+        );
+    }
+
     private Mono<Void> writeResponse(
             ServerWebExchange exchange,
             HttpStatus status,
