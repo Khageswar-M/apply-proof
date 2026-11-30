@@ -37,4 +37,19 @@ public class RateLimitConfig {
                 300
         );
     }
+
+    /*
+    * OTP VERIFY RATE LIMITER
+    * 5 request per 5 minutes per IP
+    * */
+    @Bean("otpVerifyIpRateLimiter")
+    public RedisRateLimiter otpVerifyIpRateLimiter() {
+
+        return new RedisRateLimiter(
+                5,
+                1500,
+                300
+        );
+        
+    }
 }
