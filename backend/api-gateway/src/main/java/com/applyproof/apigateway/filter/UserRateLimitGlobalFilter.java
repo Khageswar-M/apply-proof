@@ -50,7 +50,52 @@ public class UserRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        return null;
+
+        String path = exchange.getRequest()
+                .getURI()
+                .getPath();
+
+        RedisRateLimiter selectedLimiter = selectTimer(path);
+
+        // Public or unmatched route don't require a user bucket
+        if(selectedLimiter == null) return chain.filter(exchange);
+
+        String limiterId = selectLimiterId(path);
+
+        return userKeyResolver.resolve(exchange)
+
+                .flatMap(userKey -> selectedLimiter
+                        .isAllowed(limiterId, userKey)
+                        .map(response -> new RateLimitDecision(response, null))
+                        .onErrorResume(error -> Mono.just(new RateLimitDecision(null, error)))
+                        .flatMap(decision -> {
+                            // Redis unavailable: reject the request
+                            if(decision.error() != null) {
+                                return exceptionHandler.serviceUnavailable(exchange);
+                            }
+
+                            RateLimiter.Response response = decision.response();
+
+                            if(!response.isAllowed()) {
+                                return exceptionHandler
+                                        .tooManyRequest(exchange);
+                            }
+
+                            response.getHeaders().forEach(
+                                    (name, value) -> exchange.getResponse()
+                                            .getHeaders()
+                                            .set(name, value)
+                            );
+
+                            return chain.filter(exchange);
+                        })
+
+                )
+
+                // Protected route without authenticated identity
+                .switchIfEmpty(
+                        Mono.defer(() -> exceptionHandler.unauthorized(exchange))
+                );
     }
 
     private RedisRateLimiter selectTimer(String path) {
@@ -69,7 +114,7 @@ public class UserRateLimitGlobalFilter implements GlobalFilter, Ordered {
         return null;
     }
 
-    private String selectTimerId(String path) {
+    private String selectLimiterId(String path) {
         if(path.startsWith("/api/v1/applications")) {
             return "application-user";
         }
@@ -85,7 +130,7 @@ public class UserRateLimitGlobalFilter implements GlobalFilter, Ordered {
         return "unknown";
     }
 
-    private void RateLimitDecision(
+    private record RateLimitDecision(
             RateLimiter.Response response,
             Throwable error
     ) {}
