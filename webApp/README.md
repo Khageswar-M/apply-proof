@@ -39,6 +39,24 @@ Set the backend address:
 |---|---|
 | `VITE_API_BASE_URL` | Base URL of the backend API (assumes a Vite setup) |
 
+## Docker
+
+From the `webApp` directory, build the image with the URL that browsers should use to reach the API gateway:
+
+```bash
+docker build --build-arg VITE_API_BASE_URL=http://localhost:4004 -t applyproof-web:latest .
+```
+
+Run the container:
+
+```bash
+docker run --name applyproof-web -d --restart unless-stopped -p 8080:8080 applyproof-web:latest
+```
+
+Open [http://localhost:8080](http://localhost:8080). The container serves the production Vite build through Nginx on port `8080`; `/health` is its health-check endpoint.
+
+For deployment, replace `http://localhost:4004` with the externally reachable HTTPS API URL. Vite embeds this value at image-build time, so rebuild the image if the API URL changes.
+
 ## Tests
 
 ```bash
