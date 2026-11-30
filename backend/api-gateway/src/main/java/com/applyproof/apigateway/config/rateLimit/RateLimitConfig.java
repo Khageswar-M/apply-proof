@@ -50,6 +50,22 @@ public class RateLimitConfig {
                 1500,
                 300
         );
-        
+
+    }
+
+    /*APPLICATION SERVICE USER RATE LIMITER*/
+    @Bean("applicationUserRateLimiter")
+    public RedisRateLimiter applicationUserRateLimiter(
+            @Value("${applyproof.rate-limit.application.replenish-rate:5}")
+            int replenishRate,
+
+            @Value("${applyproof.rate-limit.application.burst-capacity:10}")
+            int burstCapacity
+    ){
+        return new RedisRateLimiter(
+                replenishRate,
+                burstCapacity,
+                1
+        );
     }
 }

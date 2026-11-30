@@ -7,6 +7,9 @@ applyproof:
     ip:
       replenish-rate: 20
       burst-capacity: 40
+    application:
+      replenish-rate: 5
+      burst-capacity: 10
 
 spring:
   application:
