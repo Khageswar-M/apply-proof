@@ -4,12 +4,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 @Configuration
 public class RateLimitConfig {
 
     // GENERAL IP RATE LIMITER
     @Bean("generalIpRateLimiter")
+    @Primary
     public RedisRateLimiter generalIpRateLimiter(
             @Value("${applyproof.rate-limit.ip.replenish-rate:20}")
             int replenishRate,
