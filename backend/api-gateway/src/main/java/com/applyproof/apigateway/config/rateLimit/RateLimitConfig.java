@@ -88,4 +88,20 @@ public class RateLimitConfig {
         );
 
     }
+
+    /* MAIL SERVICE USER RATE LIMITER */
+    @Bean("mailUserRateLimiter")
+    public RedisRateLimiter mailUserRateLimiter(
+            @Value("${applyproof.rate-limit.mail.replenish-rate:1}")
+            int replenishRate,
+
+            @Value("${applyproof.rate-limit.mail.burst-capacity:3}")
+            int burstCapacity
+    ) {
+        return new RedisRateLimiter(
+                replenishRate,
+                burstCapacity,
+                1
+        );
+    }
 }
