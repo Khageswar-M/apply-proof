@@ -52,6 +52,22 @@ public class UserRateLimitGlobalFilter implements GlobalFilter, Ordered {
         return null;
     }
 
+    private RedisRateLimiter selectTimer(String path) {
+        if(path.startsWith("/api/v1/applications")) {
+            return applicationUserRateLimiter;
+        }
+
+        if(path.startsWith("/api/v1/analytics")) {
+            return analyticsUserRateLimiter;
+        }
+
+        if(path.startsWith("/api/v1/mail")) {
+            return mailUserRateLimiter;
+        }
+
+        return null;
+    }
+
     @Override
     public int getOrder() {
         return 0;
