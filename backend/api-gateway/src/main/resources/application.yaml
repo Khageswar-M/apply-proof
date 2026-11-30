@@ -10,6 +10,9 @@ applyproof:
     application:
       replenish-rate: 5
       burst-capacity: 10
+    analytics:
+      replenish-rate: 5
+      burst-capacity: 10
 
 spring:
   application:

@@ -68,4 +68,22 @@ public class RateLimitConfig {
                 1
         );
     }
+
+    /*ANALYTICS SERVICE USER RATE LIMITER*/
+    @Bean("analyticsUserRateLimiter")
+    public RedisRateLimiter analyticsUserRateLimiter(
+            @Value("${applyproof.rate-limit.analytics.replenish-rate:3}")
+            int replenishRate,
+
+            @Value("${applyproof.rate-limit.analytics.burst-capacity:6}")
+            int burstCapacity
+    ){
+
+        return new RedisRateLimiter(
+                replenishRate,
+                burstCapacity,
+                1
+        );
+
+    }
 }
