@@ -1,18 +1,30 @@
 
 server:
   port: 4004
-
+# ApplyProof rate-limit configurations
 applyproof:
+
   rate-limit:
+
+    # General IP protection
     ip:
       replenish-rate: 20
       burst-capacity: 40
+
+    # Application service
     application:
       replenish-rate: 5
       burst-capacity: 10
+
+    # Analytics service
     analytics:
-      replenish-rate: 5
-      burst-capacity: 10
+      replenish-rate: 3
+      burst-capacity: 6
+
+    # Mail service
+    mail:
+      replenish-rate: 1
+      burst-capacity: 3
 
 spring:
   application:
