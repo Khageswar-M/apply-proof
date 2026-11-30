@@ -23,4 +23,18 @@ public class RateLimitConfig {
                 1
         );
     }
+
+    /*
+    * OTP SEND RATE LIMITER
+    * 3 requests per 5 minutes per IP
+    * */
+    @Bean("otpSendIpRateLimiter")
+    public RedisRateLimiter otpSendIpRateLimiter() {
+
+        return new RedisRateLimiter(
+                3,
+                900,
+                300
+        );
+    }
 }
