@@ -35,6 +35,14 @@ public class RateLimitExceptionHandler {
         );
     }
 
+    public Mono<Void> unauthorized(ServerWebExchange exchange) {
+        return writeResponse(
+                exchange,
+                HttpStatus.UNAUTHORIZED,
+                "Authentication is required."
+        )
+    }
+
     private Mono<Void> writeResponse(
             ServerWebExchange exchange,
             HttpStatus status,
