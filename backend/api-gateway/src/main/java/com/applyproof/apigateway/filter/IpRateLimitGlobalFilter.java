@@ -49,7 +49,41 @@ public class IpRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        return null;
+
+        String path = exchange.getRequest().getURI().getPath();
+
+        RedisRateLimiter selectedLimiter = selectLimiter(path, exchange);
+        String limiterId = selectLimiterId(path, exchange);
+
+        return ipKeyResolver.resolve(exchange)
+                // Separate Redis bucket per limiter
+                .map(ipKey -> limiterId + ":" + ipKey)
+                .flatMap(key -> Mono.defer(() -> selectedLimiter.isAllowed(limiterId, key))
+                        .map(response -> new RateLimitDecision(response, null))
+                        // Redis failure: fail closed
+                        .onErrorResume(error -> Mono.just(new RateLimitDecision(null, error))))
+                // Could not resolve client IP: also fail closed
+                .defaultIfEmpty(new RateLimitDecision(
+                        null, new IllegalStateException("Client IP could not be resolved")))
+                .flatMap(decision -> {
+
+                    if (decision.error() != null) {
+                        return exceptionHandler.serviceUnavailable(exchange);
+                    }
+
+                    RateLimiter.Response response = decision.response();
+
+                    // Add rate-limit headers to both allowed and rejected responses
+                    response.getHeaders().forEach(
+                            (name, value) -> exchange.getResponse().getHeaders().set(name, value)
+                    );
+
+                    if (!response.isAllowed()) {
+                        return exceptionHandler.tooManyRequest(exchange);
+                    }
+
+                    return chain.filter(exchange);
+                });
     }
 
     private RedisRateLimiter selectLimiter(
@@ -102,6 +136,8 @@ public class IpRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return 0;
+
+        // Execute before JwtAuthFilter (-1)
+        return -2;
     }
 }
