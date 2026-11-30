@@ -172,6 +172,9 @@ services:
       APPLICATION_SERVICE_URL: http://application-service:4000
       ANALYTIC_SERVICE_URL: http://analytic-service:4001
       MAIL_SERVICE_URL: http://mail-service:4002
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     depends_on:
       - auth-service
       - application-service
