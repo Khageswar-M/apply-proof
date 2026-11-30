@@ -40,7 +40,7 @@ public class RateLimitExceptionHandler {
                 exchange,
                 HttpStatus.UNAUTHORIZED,
                 "Authentication is required."
-        )
+        );
     }
 
     private Mono<Void> writeResponse(
