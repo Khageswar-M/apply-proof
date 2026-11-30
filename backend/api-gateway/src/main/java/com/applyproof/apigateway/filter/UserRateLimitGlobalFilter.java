@@ -92,6 +92,8 @@ public class UserRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
+
+        // Execute after JwtAuthFilter (-1)
         return 0;
     }
 }
