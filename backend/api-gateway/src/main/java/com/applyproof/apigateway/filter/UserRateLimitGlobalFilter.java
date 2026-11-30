@@ -68,6 +68,22 @@ public class UserRateLimitGlobalFilter implements GlobalFilter, Ordered {
         return null;
     }
 
+    private String selectTimerId(String path) {
+        if(path.startsWith("/api/v1/applications")) {
+            return "application-user";
+        }
+
+        if(path.startsWith("/api/v1/analytics")) {
+            return "analytics-user";
+        }
+
+        if(path.startsWith("/api/v1/mail")) {
+            return "mail-user";
+        }
+
+        return "unknown";
+    }
+
     @Override
     public int getOrder() {
         return 0;
