@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import analyticsService from '../../../../../../services/analyticsService'; // adjust path
 import applicationService from '../../../../../../services/applicationService'; // adjust path
 import { getStoredUserId } from '../../../../../utils/userStorage';
@@ -10,7 +10,6 @@ const INTERVIEW_STATUSES = ['INTERVIEW_CALL', 'INTERVIEWED', 'FINAL_ROUND'];
 const pad = (n) => String(n).padStart(2, '0');
 const toDayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-// works whether responseGateway returns the axios response or the body
 const unwrapList = (res) => {
     const body = res?.data;
     return (Array.isArray(body) ? body : body?.data) || [];
@@ -41,13 +40,18 @@ const Cards = ({ userId = getStoredUserId(), weeklyGoal = 7 }) => {
                     analyticsService.getApplicationStatsByUserId(userId),
                     applicationService.getApplicationsByUserId(userId),
                 ]);
+                const failedResponse = [statsRes, appsRes].find((res) => !res?.success);
+                if (failedResponse) {
+                    throw failedResponse.error || new Error(failedResponse.message || 'Failed to load summary.');
+                }
+
                 if (!cancelled) {
                     setStats(unwrapList(statsRes));
                     setApplications(unwrapList(appsRes));
                 }
             } catch (err) {
                 if (!cancelled) {
-                    setError(err?.response?.data?.message || 'Failed to load summary.');
+                    setError(err?.message || 'Failed to load summary.');
                 }
             } finally {
                 if (!cancelled) setLoading(false);

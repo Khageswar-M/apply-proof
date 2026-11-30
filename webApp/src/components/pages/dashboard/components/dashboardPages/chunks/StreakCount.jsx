@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import analyticsService from '../../../../../../services/analyticsService';
 import { getStoredUserId } from '../../../../../utils/userStorage';
 
@@ -61,7 +61,10 @@ const StreakCount = ({ userId = getStoredUserId(), dailyTarget = 8 }) => {
             setError('');
             try {
                 const res = await analyticsService.getApplicationStatsByUserId(userId);
-                // works whether responseGateway returns the axios response or the body
+                if (!res?.success) {
+                    throw res?.error || new Error(res?.message || 'Failed to load streak.');
+                }
+
                 const body = res?.data;
                 const list = (Array.isArray(body) ? body : body?.data) || [];
 
@@ -70,7 +73,7 @@ const StreakCount = ({ userId = getStoredUserId(), dailyTarget = 8 }) => {
                 }
             } catch (err) {
                 if (!cancelled) {
-                    setError(err?.response?.data?.message || 'Failed to load streak.');
+                    setError(err?.message || 'Failed to load streak.');
                 }
             } finally {
                 if (!cancelled) setLoading(false);

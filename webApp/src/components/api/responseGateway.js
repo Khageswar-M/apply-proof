@@ -16,47 +16,41 @@ const responseGateway = {
             };
 
         } catch (error) {
+            const status = error.response?.status;
+            const responseData = error.response?.data;
+            let message;
+            let code = responseData?.code;
 
-            let apiError;
-
-            if (
-                error.code === "ECONNABORTED" ||
-                error.code === "ETIMEDOUT"
-            ) {
-                apiError = new ApiError({
-                    message: "Request timed out. Please try again.",
-                    code: "TIMEOUT",
-                });
-
+            if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+                message = "The service is taking too long to respond. Please try again later.";
+                code = "TIMEOUT";
+            } else if (status === 429) {
+                message =
+                    responseData?.message ||
+                    "Too many requests. Please wait a moment before trying again.";
+                code = code || "RATE_LIMITED";
+            } else if (status >= 500) {
+                message = "The service is temporarily unavailable. Please try again later.";
+                code = code || "SERVICE_UNAVAILABLE";
             } else if (error.response) {
-
-                const responseData = error.response.data;
-
-                apiError = new ApiError({
-                    message:
-                        responseData?.message ||
-                        responseData?.error ||
-                        "Something went wrong",
-
-                    status: error.response.status,
-                    code: responseData?.code,
-                    data: responseData,
-                });
-
+                message =
+                    responseData?.message ||
+                    responseData?.error ||
+                    "Something went wrong";
             } else if (error.request) {
-
-                apiError = new ApiError({
-                    message: "Unable to connect to the server",
-                    code: "NETWORK_ERROR",
-                });
-
+                message = "Unable to connect to the service. Check your connection and try again.";
+                code = "NETWORK_ERROR";
             } else {
-
-                apiError = new ApiError({
-                    message: error.message || "Unexpected error occurred",
-                    code: "UNKNOWN_ERROR",
-                });
+                message = error.message || "Unexpected error occurred";
+                code = code || "UNKNOWN_ERROR";
             }
+
+            const apiError = new ApiError({
+                message,
+                status,
+                code,
+                data: responseData,
+            });
 
             return {
                 success: false,

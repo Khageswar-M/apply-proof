@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import HeatMap from '@uiw/react-heat-map'
 import analyticsService from '../../../../../../services/analyticsService'
 import { getStoredUserId } from '../../../../../utils/userStorage'
@@ -40,12 +40,15 @@ const Stats = ({ userId = getStoredUserId() }) => {
             setError('')
             try {
                 const res = await analyticsService.getApplicationStatsByUserId(userId)
-                // works whether responseGateway returns the axios response or the body
+                if (!res?.success) {
+                    throw res?.error || new Error(res?.message || 'Failed to load stats.')
+                }
+
                 const body = res?.data
                 const list = (Array.isArray(body) ? body : body?.data) || []
                 if (!cancelled) setStats(list)
             } catch (err) {
-                if (!cancelled) setError(err?.response?.data?.message || 'Failed to load stats.')
+                if (!cancelled) setError(err?.message || 'Failed to load stats.')
             } finally {
                 if (!cancelled) setLoading(false)
             }
