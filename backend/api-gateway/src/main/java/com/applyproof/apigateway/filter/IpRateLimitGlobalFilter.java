@@ -5,6 +5,7 @@ import com.applyproof.apigateway.exception.RateLimitExceptionHandler;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.cloud.gateway.filter.ratelimit.RateLimiter;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
@@ -93,6 +94,11 @@ public class IpRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
         return "global-ip";
     }
+
+    private record RateLimitDecision(
+            RateLimiter.Response response,
+            Throwable error
+    ){}
 
     @Override
     public int getOrder() {
