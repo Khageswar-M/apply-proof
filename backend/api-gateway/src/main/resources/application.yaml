@@ -2,6 +2,12 @@
 server:
   port: 4004
 
+applyproof:
+  rate-limit:
+    ip:
+      replenish-rate: 20
+      burst-capacity: 40
+
 spring:
   application:
     name: api-gateway

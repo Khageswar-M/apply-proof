@@ -1,0 +1,26 @@
+package com.applyproof.apigateway.config.rateLimit;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class RateLimitConfig {
+
+    // GENERAL IP RATE LIMITER
+    @Bean("generalIpRateLimiter")
+    public RedisRateLimiter generalIpRateLimiter(
+            @Value("${applyproof.rate-limit.ip.replenish-rate:20}")
+            int replenishRate,
+
+            @Value("${applyproof.rate-limit.ip.burst-capacity:40}")
+            int burstCapacity
+    ) {
+        return new RedisRateLimiter(
+                replenishRate,
+                burstCapacity,
+                1
+        );
+    }
+}
