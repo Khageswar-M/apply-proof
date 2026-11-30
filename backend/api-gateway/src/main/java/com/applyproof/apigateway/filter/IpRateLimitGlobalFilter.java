@@ -7,6 +7,7 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -48,6 +49,28 @@ public class IpRateLimitGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         return null;
+    }
+
+    private RedisRateLimiter selectLimiter(
+            String path,
+            ServerWebExchange exchange
+    ){
+
+        if(HttpMethod.OPTIONS.equals(
+                exchange.getRequest().getMethod()
+        )){
+            return generalIpRateLimiter;
+        }
+
+        if(path.equals("/api/v1/auth/send-otp")){
+            return otpSendIpRateLimiter;
+        }
+
+        if(path.equals("/api/v1/auth/verify-otp")) {
+            return otpVerifyIpRateLimiter;
+        }
+
+        return generalIpRateLimiter;
     }
 
     @Override
