@@ -38,6 +38,7 @@ public class ApplicationServiceImpl implements ApplicationService{
     private static final Duration APPLICATION_CACHE_TTL = Duration.ofMinutes(10);
     private static final String USER_APPLICATION_CACHE_PREFIX = "user:apps:page:";
     private static final String USER_APPLICATION_VERSION_PREFIX = "user:apps:version:";
+    private static final String COMPANY_SEARCH_CACHE_PREFIX = "user:apps:search";
 
     public ApplicationServiceImpl(
             ApplicationRepository repository,
@@ -278,14 +279,75 @@ public class ApplicationServiceImpl implements ApplicationService{
 
     @Override
     public PagedResponse<ApplicationResponse> searchByCompany(String userId, String companyName, int page, int size) {
+
+        // 1. Validate search input.
         if(companyName == null || companyName.isBlank()){
             throw new ApplicationNotFoundException("Application not found");
         }
 
-        Pageable pageable = PageRequest.of(page, size);
+        UUID parsedUserId = UUID.fromString(userId);
 
-        Page<JobApplications> jobApplications = repository.findByUserIdAndCompanyNameStartingWith(UUID.fromString(userId), companyName, pageable);
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.clamp(size, 1, 100);
 
+        String normalizedCompanyName = companyName.trim().toLowerCase();
+
+        // 2. Retrieve current user cache version
+        String versionKey = USER_APPLICATION_VERSION_PREFIX + userId;
+
+        long cacheVersion = cacheService.getCacheVersion(versionKey);
+
+        // 3. Generate company search cache key
+        String cacheKey = COMPANY_SEARCH_CACHE_PREFIX
+                + "v" + cacheVersion + ":"
+                + userId + ":"
+                + normalizedCompanyName + ":"
+                + safePage + ":"
+                + safeSize;
+
+        // 4. Check Redis Cache.
+        PagedResponse<ApplicationResponse> cachedResponse =
+                cacheService.getCache(
+                        cacheKey,
+                        new TypeReference<PagedResponse<ApplicationResponse>>() {}
+                );
+
+        if(cachedResponse != null) {
+            log.info(
+                    "Company search cache HIT for userId: {}, company: {}",
+                    userId,
+                    companyName
+            );
+
+            return cachedResponse;
+        }
+
+        log.info(
+                "Company search cache MISS for userId: {}, company: {}",
+                userId,
+                companyName
+        );
+
+        // 5. Fetch matching applications from MySQL
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(
+                        Sort.Direction.DESC, "appliedDateTime"
+                ).and(
+                        Sort.by(Sort.Direction.DESC, "id")
+                )
+        );
+
+        Page<JobApplications> jobApplications =
+                repository.findByUserIdAndCompanyNameStartingWith(
+                        parsedUserId,
+                        companyName.trim(),
+                        pageable
+                );
+
+
+        // 6. Convert entites into response DTOs.
         Page<ApplicationResponse> responsePage =
                 jobApplications.map(response ->
                         ApplicationResponse.builder()
@@ -300,7 +362,17 @@ public class ApplicationServiceImpl implements ApplicationService{
                                 .build()
                         );
 
-        return PagedResponse.fromPage(responsePage);
+        PagedResponse<ApplicationResponse> response =
+                PagedResponse.fromPage(responsePage);
+
+        // 7. Store search result in Redis.
+        cacheService.addCache(
+                cacheKey,
+                response,
+                APPLICATION_CACHE_TTL
+        );
+
+        return response;
     }
 
     private void invalidateApplicationCache(String userId) {
