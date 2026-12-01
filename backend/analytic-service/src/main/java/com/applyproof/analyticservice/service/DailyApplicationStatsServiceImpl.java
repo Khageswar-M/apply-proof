@@ -113,16 +113,60 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
 
     @Override
     @Transactional(readOnly = true)
-    public List<StatsResponse> getStatsForUserBetween(UUID userId, LocalDate from, LocalDate to) {
+    public List<StatsResponse> getStatsForUserBetween(
+            UUID userId,
+            LocalDate from,
+            LocalDate to
+    ) {
 
-        List<DailyApplicationStats> stats = repository.findByUserIdAndApplyDateBetweenOrderByApplyDateAsc(userId, from, to);
+        // 1. Get the current analytics cache version
+        String versionKey = "analytics:stats:version:" + userId;
+        long version = cacheService.getCacheVersion(versionKey);
 
-        return stats.stream()
-                .map(stat -> StatsResponse.builder()
-                        .date(stat.getApplyDate())
-                        .count(stat.getApplyCount())
-                        .build())
+        // 2. Generate a unique cache key for this date range.
+        String cacheKey = "analytics:stats:range:v" + version
+                + ":" + userId
+                + ":" + from
+                + ":" + to;
+
+        // 3. Check Redis.
+        List<StatsResponse> cachedStats = cacheService.getCache(
+                cacheKey,
+                new TypeReference<List<StatsResponse>>() {}
+        );
+
+        if(cachedStats != null) {
+            log.info(
+                    "Returning cached date-range stats for user id {}", userId
+            );
+
+            return cachedStats;
+        }
+
+        // 4. Cache miss: fetch data from the database
+        List<DailyApplicationStats> stats =
+                repository.findByUserIdAndApplyDateBetweenOrderByApplyDateAsc(
+                        userId,
+                        from,
+                        to
+                );
+
+        List<StatsResponse> response = stats.stream()
+                .map(
+                        stat -> StatsResponse.builder()
+                                .date(stat.getApplyDate())
+                                .count(stat.getApplyCount())
+                                .build())
                 .toList();
+
+        // 5. Store the response in Redis for 10 minutes.
+        cacheService.addCache(
+                cacheKey,
+                response,
+                ANALYTICS_CACHE_TTL
+        );
+
+        return response;
     }
 
     @Override
