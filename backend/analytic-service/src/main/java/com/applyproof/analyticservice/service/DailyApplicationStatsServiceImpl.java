@@ -8,7 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +23,7 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
     private final CacheService cacheService;
 
     private static final String ANALYTICS_VERSION_KEY_PREFIX = "analytics:stats:version:";
+    private static final Duration ANALYTICS_CACHE_TTL = Duration.ofMinutes(10);
 
     public DailyApplicationStatsServiceImpl(
             DailyApplicationStatsRepository repository,
@@ -65,15 +68,47 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
 
     @Override
     public List<StatsResponse> getAllStatsFrom(UUID userId) {
-        List<DailyApplicationStats> applications = repository.findByUserIdOrderByApplyDateAsc(userId);
+
+        // 1. Get the current cache version.
+        String versionKey = "analytics:stats:version:" + userId;
+        long version = cacheService.getCacheVersion(versionKey);
+
+        // 2. Generate a version-based cache key
+        String cacheKey = "analytics:stats:all:v" + version + ":" + userId;
+
+        // 3. Check Redis cache.
+        List<StatsResponse> cachedStats = cacheService.getCache(
+                cacheKey,
+                new TypeReference<List<StatsResponse>>() {}
+        );
+
+        if (cachedStats != null) {
+            log.info(
+                    "Returning cached analytics stats for user id {}",
+                    userId
+            );
+
+            return cachedStats;
+        }
+
+        // 4. Cache miss: fetch data from the database.
+        List<DailyApplicationStats> applications =
+                repository.findByUserIdOrderByApplyDateAsc(userId);
+
+        List<StatsResponse> stats = applications.stream()
+                        .map(application -> StatsResponse.builder()
+                                .date(application.getApplyDate())
+                                .count(application.getApplyCount())
+                                .build())
+                                .toList();
 
         log.info("Fetched all stats from user id {}", userId);
-        return applications.stream()
-                .map( application -> StatsResponse.builder()
-                        .date(application.getApplyDate())
-                        .count(application.getApplyCount())
-                        .build())
-                .toList();
+
+
+        // 5. Store the result in Redis.
+        cacheService.addCache(cacheKey, stats, ANALYTICS_CACHE_TTL);
+
+        return stats;
     }
 
     @Override
