@@ -17,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.type.TypeReference;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -48,6 +49,8 @@ public class ApplicationServiceImpl implements ApplicationService{
         this.cacheService = cacheService;
     }
 
+    // for testing: userId: "a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30"
+
     @Override
     public List<ApplicationResponse> getAllApplications(String userId) {
 
@@ -72,11 +75,52 @@ public class ApplicationServiceImpl implements ApplicationService{
 
     @Override
     public PagedResponse<ApplicationResponse> getAllApplicationsByUserId(String userId, int page, int size) {
+
+        // 1. Validate user ID and pagination parameters.
         UUID parsedUserId = UUID.fromString(userId);
 
         int safePage = Math.max(page, 0);
         int safeSize = Math.clamp(size, 1, 100);
 
+        // 2. Retrieve the current cache version
+        String versionKey = USER_APPLICATION_VERSION_PREFIX + userId;
+
+        long cacheVersion = cacheService.getCacheVersion(versionKey);
+
+        // 3. Generate a version based cache key.
+        String cacheKey = USER_APPLICATION_CACHE_PREFIX
+                + "v" + cacheVersion + ":"
+                + userId + ":"
+                + safePage + ":"
+                + safePage;
+
+        // 4. Check Redis before querying MySQL.
+        PagedResponse<ApplicationResponse> cachedResponse =
+                cacheService.getCache(
+                        cacheKey,
+                        new TypeReference<PagedResponse<ApplicationResponse>>() {}
+                );
+
+        if(cachedResponse != null) {
+
+            log.info(
+                    "Redis cache HIT for userId: {}, page: {}, size: {}",
+                    userId,
+                    safePage,
+                    safeSize
+            );
+
+            return cachedResponse;
+        }
+
+        log.info(
+                "Redis cache MISS for userId: {}, page: {}, size: {}",
+                userId,
+                safePage,
+                safeSize
+        );
+
+        // 5. Fetch data from MySQL
         Pageable pageable = PageRequest.of(
                 safePage,
                 safeSize,
@@ -84,8 +128,11 @@ public class ApplicationServiceImpl implements ApplicationService{
                         .and(Sort.by(Sort.Direction.DESC, "id"))
         );
 
+
+
         Page<JobApplications> applicationsPage = repository.findByUserId(parsedUserId, pageable);
 
+        // 6. Convert entity page into response page.
         Page<ApplicationResponse> responsePage = applicationsPage.map(application ->
                     ApplicationResponse.builder()
                             .id(application.getId().toString())
@@ -99,6 +146,16 @@ public class ApplicationServiceImpl implements ApplicationService{
                             .build()
                 );
 
+        PagedResponse<ApplicationResponse> response =
+                PagedResponse.fromPage(responsePage);
+
+        // 7. Store the response in Redis
+        cacheService.addCache(
+                cacheKey,
+                response,
+                APPLICATION_CACHE_TTL
+        );
+
         log.info(
                 "Fetched page {} (size {}) of {} total applications for userId: {}",
                 responsePage.getNumber(),
@@ -108,7 +165,7 @@ public class ApplicationServiceImpl implements ApplicationService{
         );
 
 
-        return PagedResponse.fromPage(responsePage);
+        return response;
     }
 
     @Override
