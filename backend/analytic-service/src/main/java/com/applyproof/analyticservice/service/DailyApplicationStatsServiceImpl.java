@@ -173,9 +173,41 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
     @Transactional(readOnly = true)
     public int getCountForDate(UUID userId, LocalDate date) {
         log.info("Get count for date requested by user {}", userId);
-        return repository.findByUserIdAndApplyDate(userId, date)
+
+        // 1. Get the current analytics cache version
+        String versionKey = "analytics:stats:version:" + userId;
+        long version = cacheService.getCacheVersion(versionKey);
+
+        // 2. Generate the cache key
+        String cacheKey = "analytics:stats:date:v" + version
+                + ":" + userId
+                + ":" + date;
+
+        // 3. Check Redis cache.
+        Integer cachedCount = cacheService.getCache(
+                cacheKey,
+                new TypeReference<Integer>() {}
+        );
+
+        if(cachedCount != null) {
+            log.info("Returning cached daily count for user {}", userId);
+            return cachedCount;
+        }
+
+        // 4. Cache miss: fetch count from the database
+        int count = repository.findByUserIdAndApplyDate(userId, date)
                 .map(DailyApplicationStats::getApplyCount)
                 .orElse(0);
+
+        // 5. Store the result in Redis.
+        cacheService.addCache(
+                cacheKey,
+                count,
+                ANALYTICS_CACHE_TTL
+        );
+
+
+        return count;
     }
 
     @Override
