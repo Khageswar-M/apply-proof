@@ -213,9 +213,40 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
     @Override
     @Transactional(readOnly = true)
     public int getTotalApplications(UUID userId) {
-        return repository.findByUserIdOrderByApplyDateAsc(userId).stream()
+
+        // 1. Get the current analytics cache version.
+        String versionKey = "analytics:stats:version:" + userId;
+        long version = cacheService.getCacheVersion(versionKey);
+
+        // 2. Generate the cache key
+        String cacheKey = "analytics:stats:total:v"
+                + version + ":" + userId;
+
+        // 3. Check Redis cache.
+        Integer cachedTotal = cacheService.getCache(
+                cacheKey,
+                new TypeReference<Integer>() {}
+        );
+
+        if(cachedTotal != null) {
+            log.info("Returning cached total applications for user {}", userId);
+            return cachedTotal;
+        }
+
+        // 4. Cache miss: calculate the total from the database
+        int total = repository.findByUserIdOrderByApplyDateAsc(userId)
+                .stream()
                 .mapToInt(DailyApplicationStats::getApplyCount)
                 .sum();
+
+        // 5. Store the result in Redis
+        cacheService.addCache(
+                cacheKey,
+                total,
+                ANALYTICS_CACHE_TTL
+        );
+
+        return total;
     }
 
     private void invalidateAnalyticsCache(UUID userId) {
