@@ -259,4 +259,10 @@ public class ApplicationServiceImpl implements ApplicationService{
 
         return PagedResponse.fromPage(responsePage);
     }
+
+    private void invalidateApplicationCache(String userId) {
+        String versionKey = USER_APPLICATION_VERSION_PREFIX + userId;
+
+        cacheService.invalidateUserCache(versionKey);
+    }
 }
