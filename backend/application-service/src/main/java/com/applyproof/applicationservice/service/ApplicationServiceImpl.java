@@ -203,7 +203,6 @@ public class ApplicationServiceImpl implements ApplicationService{
         return ApplicationMapper.toDto(updatedApplication);
     }
 
-
     @Override
     public ApplicationResponse createApplication(
             String userId,
@@ -249,8 +248,6 @@ public class ApplicationServiceImpl implements ApplicationService{
         return ApplicationMapper.toDto(newJobApplication);
     }
 
-
-
     @Override
     public void deleteApplication(String applicationId, String userId) {
 
@@ -275,7 +272,6 @@ public class ApplicationServiceImpl implements ApplicationService{
                 userId
         );
     }
-
 
     @Override
     public PagedResponse<ApplicationResponse> searchByCompany(String userId, String companyName, int page, int size) {
@@ -398,4 +394,5 @@ public class ApplicationServiceImpl implements ApplicationService{
             invalidation.run();
         }
     }
+
 }
