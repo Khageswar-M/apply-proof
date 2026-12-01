@@ -11,6 +11,8 @@ import com.applyproof.applicationservice.kafka.ApplicationEventProducer;
 import com.applyproof.applicationservice.mapper.ApplicationMapper;
 import com.applyproof.applicationservice.model.JobApplications;
 import com.applyproof.applicationservice.repository.ApplicationRepository;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -174,11 +176,13 @@ public class ApplicationServiceImpl implements ApplicationService{
             String userId,
             ApplicationUpdateRequest request) {
 
+        // 1. Find existing application.
         JobApplications existingApplication =
                 repository.findByIdAndUserId(UUID.fromString(applicationId), UUID.fromString(userId))
                         .orElseThrow(() ->
                                 new ApplicationNotFoundException("Job application not found!"));
 
+        // 2. Update application fields.
         existingApplication.setCompanyName(request.companyName());
         existingApplication.setJobBoard(request.jobBoard());
         existingApplication.setJobRole(request.jobRole());
@@ -186,10 +190,15 @@ public class ApplicationServiceImpl implements ApplicationService{
         existingApplication.setCurrentStatus(request.currentStatus());
         existingApplication.setNote(request.note());
 
+        // 3. Persist changes in MySQL
         JobApplications updatedApplication = repository.save(existingApplication);
+
+        // 4. Invalidate the user's pagination application cache
+        invalidateApplicationCacheAfterCommit(userId);
 
         log.info("Application updated successfully for application id {}", applicationId);
 
+        // 5. Return updated response
         return ApplicationMapper.toDto(updatedApplication);
     }
 
@@ -264,5 +273,23 @@ public class ApplicationServiceImpl implements ApplicationService{
         String versionKey = USER_APPLICATION_VERSION_PREFIX + userId;
 
         cacheService.invalidateUserCache(versionKey);
+    }
+
+    private void invalidateApplicationCacheAfterCommit(String userId) {
+
+        Runnable invalidation = () -> invalidateApplicationCache(userId);
+
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            invalidation.run();
+                        }
+                    }
+            );
+        } else {
+            invalidation.run();
+        }
     }
 }
