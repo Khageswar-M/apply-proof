@@ -1,5 +1,6 @@
 package com.applyproof.applicationservice.service;
 
+import com.applyproof.applicationservice.cache.CacheService;
 import com.applyproof.applicationservice.dto.response.ApplicationResponse;
 import com.applyproof.applicationservice.dto.response.PagedResponse;
 import com.applyproof.applicationservice.exception.UserNotFoundException;
@@ -12,6 +13,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -21,13 +23,18 @@ import java.util.UUID;
 public class ApplicationFilterServiceImpl implements ApplicationFilterService{
 
     private static final int LATEST_LIMIT = 10;
+    private static final Duration CACHE_TTL = Duration.ofMinutes(10);
+    private static final String VERSION_KEY = "user:apps:version:";
 
     private final ApplicationRepository repository;
+    private final CacheService cacheService;
 
     public ApplicationFilterServiceImpl(
-            ApplicationRepository repository
+            ApplicationRepository repository,
+            CacheService cacheService
     ){
         this.repository = repository;
+        this.cacheService = cacheService;
     }
 
 
