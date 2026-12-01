@@ -20,6 +20,8 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
     private final DailyApplicationStatsRepository repository;
     private final CacheService cacheService;
 
+    private static final String ANALYTICS_VERSION_KEY_PREFIX = "analytics:stats:version:";
+
     public DailyApplicationStatsServiceImpl(
             DailyApplicationStatsRepository repository,
             CacheService cacheService
@@ -94,5 +96,10 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
         return repository.findByUserIdOrderByApplyDateAsc(userId).stream()
                 .mapToInt(DailyApplicationStats::getApplyCount)
                 .sum();
+    }
+
+    private void invalidateAnalyticsCache(UUID userId) {
+        String versionKey = ANALYTICS_VERSION_KEY_PREFIX + userId;
+        cacheService.invalidateUserCache(versionKey);
     }
 }
