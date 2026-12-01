@@ -125,6 +125,9 @@ services:
       SPRING_SQL_INIT_MODE: always
       SPRING_GRPC_SERVER_REFLECTION_ENABLED: "true"
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-applyproof:29092
+      REDIS_HOST: redis-server
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: Redis@12345
     depends_on:
       mysql-service-db:
         condition: service_healthy
@@ -144,12 +147,12 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_SQL_INIT_MODE: always
-
       ANALYTIC_SERVICE_ADDRESS: analytic-service
       ANALYTIC_SERVICE_GRPC_PORT: 9001
-
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-applyproof:29092
-
+      REDIS_HOST: redis-server
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: Redis@12345
     depends_on:
       mysql-service-db:
         condition: service_healthy
@@ -172,9 +175,9 @@ services:
       APPLICATION_SERVICE_URL: http://application-service:4000
       ANALYTIC_SERVICE_URL: http://analytic-service:4001
       MAIL_SERVICE_URL: http://mail-service:4002
-      REDIS_HOST: ${REDIS_HOST}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_HOST: redis-server
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: Redis@12345
     depends_on:
       - auth-service
       - application-service
