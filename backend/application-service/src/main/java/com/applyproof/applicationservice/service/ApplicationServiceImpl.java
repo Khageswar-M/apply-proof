@@ -202,9 +202,14 @@ public class ApplicationServiceImpl implements ApplicationService{
         return ApplicationMapper.toDto(updatedApplication);
     }
 
-    @Override
-    public ApplicationResponse createApplication(String userId, ApplicationCreateRequest request) {
 
+    @Override
+    public ApplicationResponse createApplication(
+            String userId,
+            ApplicationCreateRequest request
+    ) {
+
+        // 1. Build the application entity.
         JobApplications jobApplications = JobApplications.builder()
                 .userId(UUID.fromString(userId))
                 .companyName(request.companyName())
@@ -213,22 +218,36 @@ public class ApplicationServiceImpl implements ApplicationService{
                 .appliedResumeName(request.appliedResumeName())
                 .currentStatus(request.currentStatus())
                 .note(request.note())
-                .appliedDateTime(LocalDateTime.parse(request.appliedDateTime()))
+                .appliedDateTime(
+                        LocalDateTime.parse(request.appliedDateTime())
+                )
                 .build();
 
-        JobApplications newJobApplication = repository.save(jobApplications);
+        // 2. Save the application in MySQL.
+        JobApplications newJobApplication =
+                repository.save(jobApplications);
 
-//        grpcClient.recordApplication(
-//                newJobApplication.getUserId().toString(),
-//                newJobApplication.getAppliedDateTime().toLocalDate().toString()
-//        );
+        // 3. Invalidate existing paginated application caches.
+        invalidateApplicationCacheAfterCommit(userId);
 
+        // 4. Publish application event to Kafka.
         kafkaProducer.publishApplyEvent(
                 newJobApplication.getUserId().toString(),
-                newJobApplication.getAppliedDateTime().toLocalDate().toString());
+                newJobApplication.getAppliedDateTime()
+                        .toLocalDate()
+                        .toString()
+        );
 
+        log.info(
+                "Application created successfully for userId: {}, applicationId: {}",
+                userId,
+                newJobApplication.getId()
+        );
+
+        // 5. Return the created application.
         return ApplicationMapper.toDto(newJobApplication);
     }
+
 
     @Override
     public void deleteApplication(String applicationId, String userId) {
