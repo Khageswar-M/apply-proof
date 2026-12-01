@@ -32,11 +32,15 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
 
     @Override
     public void recordApplication(UUID userId, LocalDate date) {
+
         // 1. Try to bump an existing row for that day
         int updated = repository.increment(userId, date);
-        if(updated > 0) return;
+        if(updated > 0) {
+            invalidateAnalyticsCache(userId);
+            return;
+        }
 
-        // 2. No row yet, so create it with count = 1
+        // 2. No row exists, so create one with count = 1
         try {
             repository.save(DailyApplicationStats.builder()
                     .userId(userId)
@@ -45,12 +49,17 @@ public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsSe
                     .build());
 
             log.info("New application recorded by user id {}", userId);
+
+            invalidateAnalyticsCache(userId);
+
         }catch (DataIntegrityViolationException ex){
             // Another request inserted the same (user, date) row first
             // The unique constraint rejected ours, so just increment theirs.
             repository.increment(userId, date);
 
             log.info("Existing record count updated by user id {}", userId);
+
+            invalidateAnalyticsCache(userId);
         }
     }
 
