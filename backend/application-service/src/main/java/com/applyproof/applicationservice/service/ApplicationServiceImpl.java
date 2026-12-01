@@ -249,17 +249,32 @@ public class ApplicationServiceImpl implements ApplicationService{
     }
 
 
+
     @Override
     public void deleteApplication(String applicationId, String userId) {
+
+        // 1. Find the application belonging to the user.
         JobApplications jobApplication = repository.findByIdAndUserId(
                         UUID.fromString(applicationId),
-                        UUID.fromString(userId))
-                .orElseThrow(() -> new ApplicationNotFoundException("Application not found"));
+                        UUID.fromString(userId)
+                )
+                .orElseThrow(() ->
+                        new ApplicationNotFoundException("Application not found")
+                );
 
+        // 2. Delete the application from MySQL.
         repository.delete(jobApplication);
 
-        log.info("Application deleted successfully {}", applicationId);
+        // 3. Invalidate the user's paginated application cache after commit.
+        invalidateApplicationCacheAfterCommit(userId);
+
+        log.info(
+                "Application deleted successfully: {} for userId: {}",
+                applicationId,
+                userId
+        );
     }
+
 
     @Override
     public PagedResponse<ApplicationResponse> searchByCompany(String userId, String companyName, int page, int size) {
