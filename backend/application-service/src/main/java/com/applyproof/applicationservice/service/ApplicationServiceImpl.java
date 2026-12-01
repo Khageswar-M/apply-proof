@@ -1,5 +1,6 @@
 package com.applyproof.applicationservice.service;
 
+import com.applyproof.applicationservice.cache.CacheService;
 import com.applyproof.applicationservice.dto.request.ApplicationCreateRequest;
 import com.applyproof.applicationservice.dto.request.ApplicationUpdateRequest;
 import com.applyproof.applicationservice.dto.response.ApplicationResponse;
@@ -17,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -28,15 +30,22 @@ public class ApplicationServiceImpl implements ApplicationService{
     private final ApplicationRepository repository;
     private final AnalyticsServiceGrpcClient grpcClient;
     private final ApplicationEventProducer kafkaProducer;
+    private final CacheService cacheService;
+
+    private static final Duration APPLICATION_CACHE_TTL = Duration.ofMinutes(10);
+    private static final String USER_APPLICATION_CACHE_PREFIX = "user:apps:page:";
+    private static final String USER_APPLICATION_VERSION_PREFIX = "user:apps:version:";
 
     public ApplicationServiceImpl(
             ApplicationRepository repository,
             AnalyticsServiceGrpcClient grpcClient,
-            ApplicationEventProducer kafkaProducer
+            ApplicationEventProducer kafkaProducer,
+            CacheService cacheService
     ){
         this.repository = repository;
         this.grpcClient = grpcClient;
         this.kafkaProducer = kafkaProducer;
+        this.cacheService = cacheService;
     }
 
     @Override
