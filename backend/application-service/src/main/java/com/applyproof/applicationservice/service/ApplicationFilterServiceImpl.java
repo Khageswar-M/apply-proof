@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.type.TypeReference;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -22,7 +23,6 @@ import java.util.UUID;
 @Service
 public class ApplicationFilterServiceImpl implements ApplicationFilterService{
 
-    private static final int LATEST_LIMIT = 10;
     private static final Duration CACHE_TTL = Duration.ofMinutes(10);
     private static final String VERSION_KEY = "user:apps:version:";
 
@@ -42,36 +42,78 @@ public class ApplicationFilterServiceImpl implements ApplicationFilterService{
     public PagedResponse<ApplicationResponse> latestApplications(String userId, int page, int size) {
         log.info("Latest applications service called by {}", userId);
         LocalDateTime startOfDay = LocalDateTime.now().toLocalDate().atStartOfDay();
-        return since(userId, startOfDay, page, size);
+        return since(userId, startOfDay, page, size, "latest");
     }
 
     @Override
     public PagedResponse<ApplicationResponse> lastWeekApplications(String userId, int page, int size) {
         log.info("Last week applications service called by {}", userId);
-        return since(userId, LocalDateTime.now().minusWeeks(1), page, size);
+        return since(userId, LocalDateTime.now().minusWeeks(1), page, size, "last-week");
     }
 
     @Override
     public PagedResponse<ApplicationResponse> lastMonthApplications(String userId, int page, int size) {
         log.info("Last month applications service called by {}", userId);
-        return since(userId, LocalDateTime.now().minusMonths(1), page, size);
+        return since(userId, LocalDateTime.now().minusMonths(1), page, size, "last-month");
     }
 
     @Override
     public PagedResponse<ApplicationResponse> lastSixMonthApplications(String userId, int page, int size) {
         log.info("Last six month service called by {}", userId);
-        return since(userId, LocalDateTime.now().minusMonths(6), page, size);
+        return since(userId, LocalDateTime.now().minusMonths(6), page, size, "last-six-months");
     }
 
     @Override
     public PagedResponse<ApplicationResponse> lastYearApplications(String userId, int page, int size) {
         log.info("Last year applications service called by {}", userId);
-        return since(userId, LocalDateTime.now().minusYears(1), page, size);
+        return since(userId, LocalDateTime.now().minusYears(1), page, size, "last-year");
     }
 
     // supported for paged response
-    PagedResponse<ApplicationResponse> since(String userId, LocalDateTime from, int page, int size) {
+    PagedResponse<ApplicationResponse> since(
+            String userId,
+            LocalDateTime from,
+            int page,
+            int size,
+            String filter
+    ) {
 
+        UUID userUUID = UUID.fromString(userId);
+
+        String versionKey = VERSION_KEY + userId;
+
+        long version = cacheService.getCacheVersion(versionKey);
+
+        String cacheKey = String.format(
+                "user:app:filter:%s:v%d:%s:%d:%d",
+                filter,
+                version,
+                userId,
+                page,
+                size
+        );
+
+        // 1. Check Redis Cache
+        PagedResponse<ApplicationResponse> cachedResponse =
+                cacheService.getCache(
+                        cacheKey,
+                        new TypeReference<PagedResponse<ApplicationResponse>>() {}
+                );
+
+        if(cachedResponse != null) {
+            log.info(
+                    "Filter cache HIT: {}",
+                    cacheKey
+            );
+            return cachedResponse;
+        }
+
+        log.info(
+                "Filter cache MISS: {}",
+                cacheKey
+        );
+
+        // 2. Fetch from database
         Pageable pageable = PageRequest.of(page, size);
 
         Page<JobApplications> applications =
@@ -80,8 +122,19 @@ public class ApplicationFilterServiceImpl implements ApplicationFilterService{
                         from,
                         pageable
                 );
+        // 3. Convert to paged response
+        PagedResponse<ApplicationResponse> response =
+                toPagedResponse(applications);
 
-        return toPagedResponse(applications);
+        // 4. Store in Redis
+        cacheService.addCache(
+                cacheKey,
+                response,
+                CACHE_TTL
+        );
+
+
+        return response;
     }
 
     PagedResponse<ApplicationResponse> toPagedResponse(
