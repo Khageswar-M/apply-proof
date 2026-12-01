@@ -1,5 +1,6 @@
 package com.applyproof.analyticservice.service;
 
+import com.applyproof.analyticservice.cache.CacheService;
 import com.applyproof.analyticservice.dto.response.StatsResponse;
 import com.applyproof.analyticservice.modal.DailyApplicationStats;
 import com.applyproof.analyticservice.repository.DailyApplicationStatsRepository;
@@ -17,11 +18,14 @@ import java.util.UUID;
 public class DailyApplicationStatsServiceImpl implements DailyApplicationStatsService{
 
     private final DailyApplicationStatsRepository repository;
+    private final CacheService cacheService;
 
     public DailyApplicationStatsServiceImpl(
-            DailyApplicationStatsRepository repository
+            DailyApplicationStatsRepository repository,
+            CacheService cacheService
     ){
         this.repository = repository;
+        this.cacheService = cacheService;
     }
 
     @Override
