@@ -95,7 +95,7 @@ public class ApplicationServiceImpl implements ApplicationService{
                 + "v" + cacheVersion + ":"
                 + userId + ":"
                 + safePage + ":"
-                + safePage;
+                + safeSize;
 
         // 4. Check Redis before querying MySQL.
         PagedResponse<ApplicationResponse> cachedResponse =
