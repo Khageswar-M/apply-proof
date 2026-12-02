@@ -111,6 +111,9 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <classifier>exec</classifier>
+                </configuration>
             </plugin>
 
             <!-- Protobuf -->
@@ -121,12 +124,14 @@
 
                 <configuration>
 
+                    <!--suppress UnresolvedMavenProperty -->
                     <protocArtifact>
                         com.google.protobuf:protoc:${protobuf-java.version}:exe:${os.detected.classifier}
                     </protocArtifact>
 
                     <pluginId>grpc-java</pluginId>
 
+                    <!--suppress UnresolvedMavenProperty -->
                     <pluginArtifact>
                         io.grpc:protoc-gen-grpc-java:${grpc-java.version}:exe:${os.detected.classifier}
                     </pluginArtifact>
