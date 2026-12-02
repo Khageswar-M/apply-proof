@@ -326,8 +326,8 @@ public class ApplicationServiceImpl implements ApplicationService{
 
         // 5. Fetch matching applications from MySQL
         Pageable pageable = PageRequest.of(
-                page,
-                size,
+                safePage,
+                safeSize,
                 Sort.by(
                         Sort.Direction.DESC, "appliedDateTime"
                 ).and(
