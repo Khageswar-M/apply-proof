@@ -373,15 +373,13 @@ public class ApplicationServiceImpl implements ApplicationService{
 
     private void invalidateApplicationCache(String userId) {
         String versionKey = USER_APPLICATION_VERSION_PREFIX + userId;
-
         cacheService.invalidateUserCache(versionKey);
     }
 
     private void invalidateApplicationCacheAfterCommit(String userId) {
-
         Runnable invalidation = () -> invalidateApplicationCache(userId);
 
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(
                     new TransactionSynchronization() {
                         @Override
