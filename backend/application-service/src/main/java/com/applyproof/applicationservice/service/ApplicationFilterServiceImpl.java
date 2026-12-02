@@ -80,7 +80,10 @@ public class ApplicationFilterServiceImpl implements ApplicationFilterService{
 
         UUID userUUID = UUID.fromString(userId);
 
-        String versionKey = VERSION_KEY + userId;
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.clamp(size, 1, 100);
+
+        String versionKey = VERSION_KEY + userUUID;
 
         long version = cacheService.getCacheVersion(versionKey);
 
@@ -88,9 +91,9 @@ public class ApplicationFilterServiceImpl implements ApplicationFilterService{
                 "user:app:filter:%s:v%d:%s:%d:%d",
                 filter,
                 version,
-                userId,
-                page,
-                size
+                userUUID,
+                safePage,
+                safeSize
         );
 
         // 1. Check Redis Cache
@@ -118,7 +121,7 @@ public class ApplicationFilterServiceImpl implements ApplicationFilterService{
 
         Page<JobApplications> applications =
                 repository.findByUserIdSince(
-                        UUID.fromString(userId),
+                        userUUID,
                         from,
                         pageable
                 );
