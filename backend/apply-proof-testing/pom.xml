@@ -38,10 +38,17 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Application Service Module -->
+        <!-- application-service Module -->
         <dependency>
             <groupId>com.applyproof</groupId>
             <artifactId>application-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- analytic-service Module -->
+        <dependency>
+            <groupId>com.applyproof</groupId>
+            <artifactId>analytic-service</artifactId>
             <version>${project.version}</version>
         </dependency>
 
