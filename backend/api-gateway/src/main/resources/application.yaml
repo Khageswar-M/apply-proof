@@ -1,90 +1,56 @@
-
-server:
-  port: 4004
-# ApplyProof rate-limit configurations
-applyproof:
-
-  rate-limit:
-
-    # General IP protection
-    ip:
-      replenish-rate: 20
-      burst-capacity: 40
-
-    # Application service
-    application:
-      replenish-rate: 5
-      burst-capacity: 10
-
-    # Analytics service
-    analytics:
-      replenish-rate: 3
-      burst-capacity: 6
-
-    # Mail service
-    mail:
-      replenish-rate: 1
-      burst-capacity: 3
-
 spring:
   application:
     name: api-gateway
-
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD}
-      connect-timeout: 2s
-      timeout: 2s
 
   cloud:
     gateway:
       server:
         webflux:
-
-          globalcors:
-            add-to-simple-url-handler-mapping: true
-            cors-configurations:
-              '[/**]':
-                allowedOrigins:
-                  - "http://localhost:8080"
-                allowedMethods:
-                  - GET
-                  - POST
-                  - PUT
-                  - PATCH
-                  - DELETE
-                  - OPTIONS
-                allowedHeaders:
-                  - "*"
-                allowCredentials: true
-
-          # Remove duplicate CORS response headers
           default-filters:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
 
           routes:
             - id: auth-service
               uri: ${AUTH_SERVICE_URL:http://localhost:4003}
-#              uri: http://localhost:4003
               predicates:
                 - Path=/api/v1/auth/**
 
             - id: application-service
               uri: ${APPLICATION_SERVICE_URL:http://localhost:4000}
-#              uri: http://localhost:4000
               predicates:
                 - Path=/api/v1/applications/**
 
             - id: analytic-service
               uri: ${ANALYTIC_SERVICE_URL:http://localhost:4001}
-#              uri: http://localhost:4001
               predicates:
                 - Path=/api/v1/analytics/**
 
             - id: mail-service
               uri: ${MAIL_SERVICE_URL:http://localhost:4002}
-#              uri: http://localhost:4002
               predicates:
                 - Path=/api/v1/mail/**
+
+server:
+  port: 4004
+
+applyproof:
+  rate-limit:
+    ip:
+      replenish-rate: ${RATE_LIMIT_IP_REPLENISH_RATE:20}
+      burst-capacity: ${RATE_LIMIT_IP_BURST_CAPACITY:40}
+
+    application:
+      replenish-rate: ${RATE_LIMIT_APPLICATION_REPLENISH_RATE:5}
+      burst-capacity: ${RATE_LIMIT_APPLICATION_BURST_CAPACITY:10}
+
+    analytics:
+      replenish-rate: ${RATE_LIMIT_ANALYTICS_REPLENISH_RATE:3}
+      burst-capacity: ${RATE_LIMIT_ANALYTICS_BURST_CAPACITY:6}
+
+    mail:
+      replenish-rate: ${RATE_LIMIT_MAIL_REPLENISH_RATE:1}
+      burst-capacity: ${RATE_LIMIT_MAIL_BURST_CAPACITY:3}
+
+logging:
+  level:
+    root: INFO
