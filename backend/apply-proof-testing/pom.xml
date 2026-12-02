@@ -52,6 +52,13 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- auth-service Module -->
+        <dependency>
+            <groupId>com.applyproof</groupId>
+            <artifactId>auth-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
     </dependencies>
 
 
