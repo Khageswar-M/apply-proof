@@ -55,6 +55,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                 ||  path.startsWith("/api/v1/applications/health")
                 || path.startsWith("/api/v1/analytics/health")
                 || path.startsWith("/api/v1/auth/health")
+                || path.startsWith("/api/v1/mail/health")
         ) {
             return chain.filter(exchange);
         }

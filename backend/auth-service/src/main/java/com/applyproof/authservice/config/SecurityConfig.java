@@ -35,6 +35,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/applications/health/**").permitAll()
                         .requestMatchers("/api/v1/analytics/health/**").permitAll()
                         .requestMatchers("/api/v1/auth/health/**").permitAll()
+                        .requestMatchers("/api/v1/mail/health/**").permitAll()
                         .anyRequest().authenticated())
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
