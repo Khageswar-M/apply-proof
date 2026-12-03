@@ -3,7 +3,9 @@ package com.applyproof.applicationservice.health.implementation;
 import com.applyproof.applicationservice.health.contract.HealthCheck;
 import com.applyproof.applicationservice.health.io.HealthCheckResult;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
 
+@Component
 public class RedisHealthCheck implements HealthCheck {
 
     private final StringRedisTemplate redisTemplate;

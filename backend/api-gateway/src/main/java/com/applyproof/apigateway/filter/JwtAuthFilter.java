@@ -49,7 +49,11 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
 
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod().name()) || PUBLIC_PATHS.contains(path)) {
+        if (
+                "OPTIONS".equalsIgnoreCase(request.getMethod().name())
+                || PUBLIC_PATHS.contains(path)
+                ||  path.startsWith("/api/v1/applications/health")
+        ) {
             return chain.filter(exchange);
         }
 
