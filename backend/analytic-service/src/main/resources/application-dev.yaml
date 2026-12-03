@@ -7,6 +7,11 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      enable-auto-commit: false
+      properties:
+        max.poll.interval.ms: 300000
+    listener:
+      ack-mode: record
 
   grpc:
     server:
@@ -26,6 +31,9 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+  flyway:
+    enabled: false
 
   sql:
     init:

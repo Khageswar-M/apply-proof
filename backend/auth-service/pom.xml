@@ -137,6 +137,18 @@
             <version>0.13.0</version>
             <scope>runtime</scope>
         </dependency>
+
+        <!--    FLYWAY    -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>
