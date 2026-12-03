@@ -6,11 +6,15 @@ import com.applyproof.applicationservice.health.io.HealthCheckResult;
 public class ApplicationHealthCheck implements HealthCheck {
     @Override
     public String getComponentName() {
-        return "";
+        return "application";
     }
 
     @Override
     public HealthCheckResult checkHealth() {
-        return null;
+        return new HealthCheckResult(
+                getComponentName(),
+                "UP",
+                "Application is running"
+        );
     }
 }
