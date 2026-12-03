@@ -1,4 +1,8 @@
 package com.applyproof.applicationservice.health.io;
 
-public class HealthCheckResult {
+public record HealthCheckResult(
+        String component,
+        String status,
+        String message
+) {
 }
