@@ -1,7 +1,5 @@
 spring:
 
-
-
   kafka:
     bootstrap-servers: kafka-applyproof:29092
     producer:
