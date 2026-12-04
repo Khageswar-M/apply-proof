@@ -1,0 +1,26 @@
+spring:
+  kafka:
+    bootstrap-servers: kafka-applyproof:29092
+    consumer:
+      group-id: mail-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      enable-auto-commit: false
+      properties:
+        max.poll.interval.ms: 300000
+    listener:
+      ack-mode: record
+
+  mail:
+    host: ${RESEND_HOST}
+    port: ${RESEND_PORT}
+    username: ${RESEND_USERNAME}
+    password: ${RESEND_API_KEY}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true

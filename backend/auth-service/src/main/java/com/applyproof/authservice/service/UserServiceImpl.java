@@ -121,12 +121,11 @@ public class UserServiceImpl implements UserService {
         user.setUpdatedAt(LocalDateTime.now());
         User saved = repository.save(user);
 
-        TokenPair tokens = authTokenService.issue(saved.getEmail());
+        TokenPair tokens = authTokenService.issue(saved.getEmail(), saved.getId().toString());
 
         LoginResponse userInfo = LoginResponse.builder()
                 .userId(saved.getId().toString())
                 .email(saved.getEmail())
-                .refreshToken(tokens.refreshToken())
                 .build();
 
         return new AuthResult(userInfo, tokens);

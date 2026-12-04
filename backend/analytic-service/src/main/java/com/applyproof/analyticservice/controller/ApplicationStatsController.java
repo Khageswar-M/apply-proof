@@ -4,6 +4,7 @@ import com.applyproof.analyticservice.dto.response.ApiResponse;
 import com.applyproof.analyticservice.dto.response.StatsResponse;
 import com.applyproof.analyticservice.service.DailyApplicationStatsService;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,11 +25,12 @@ public class ApplicationStatsController {
     }
 
     @GetMapping()
-    public ResponseEntity<ApiResponse<List<StatsResponse>>> getAllStats(){
-        List<StatsResponse> allStats = statsService.getAllStats();
+    public ResponseEntity<ApiResponse<List<StatsResponse>>> getAllStats(
+            @RequestHeader("X-User-Id") UUID authenticatedUserId) {
+        List<StatsResponse> allStats = statsService.getAllStatsFrom(authenticatedUserId);
         return ResponseEntity.ok(
                 ApiResponse.success(
-                        "Fetched all stats successfully",
+                        "Fetched stats successfully for user",
                         allStats
                 )
         );
@@ -37,9 +39,11 @@ public class ApplicationStatsController {
     @PostMapping("/{userId}")
     public ResponseEntity<ApiResponse<Integer>> recordApplication(
             @PathVariable UUID userId,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
             ){
+        if (!userId.equals(authenticatedUserId)) return forbidden();
         LocalDate applyDate = (date != null) ? date : LocalDate.now();
 
         statsService.recordApplication(userId, applyDate);
@@ -56,9 +60,11 @@ public class ApplicationStatsController {
     // GET /analytics -> full daily history for the user
     @GetMapping("/{userId}")
     public ResponseEntity<ApiResponse<List<StatsResponse>>> getAllStats(
-            @PathVariable UUID userId
+            @PathVariable UUID userId,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId
     ){
-        List<StatsResponse> userStats = statsService.getAllStatsFrom(userId);
+        if (!userId.equals(authenticatedUserId)) return forbidden();
+        List<StatsResponse> userStats = statsService.getAllStatsFrom(authenticatedUserId);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -72,9 +78,11 @@ public class ApplicationStatsController {
     @GetMapping("/{userId}/range")
     public ResponseEntity<ApiResponse<List<StatsResponse>>> getStatsBetween(
             @PathVariable UUID userId,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ){
+        if (!userId.equals(authenticatedUserId)) return forbidden();
         if(from.isAfter(to)){
             return ResponseEntity.badRequest().body(ApiResponse.failure(
                     "'from' date must not be after 'to' date",
@@ -82,7 +90,7 @@ public class ApplicationStatsController {
             ));
         }
 
-        List<StatsResponse> stats = statsService.getStatsForUserBetween(userId, from, to)
+        List<StatsResponse> stats = statsService.getStatsForUserBetween(authenticatedUserId, from, to)
                 .stream()
                 .map(stat -> StatsResponse.builder()
                         .date(stat.date())
@@ -99,11 +107,13 @@ public class ApplicationStatsController {
     @GetMapping("/date/{userId}")
     public ResponseEntity<ApiResponse<Integer>> getCountForDate(
             @PathVariable UUID userId,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ){
+        if (!userId.equals(authenticatedUserId)) return forbidden();
         LocalDate applyDate = date != null ? date : LocalDate.now();
-        int count = statsService.getCountForDate(userId, applyDate);
+        int count = statsService.getCountForDate(authenticatedUserId, applyDate);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -117,9 +127,11 @@ public class ApplicationStatsController {
     // GET /analytics/total/user-id
     @GetMapping("/total/{userId}")
     public ResponseEntity<ApiResponse<Integer>> getTotalCount(
-            @PathVariable UUID userId
+            @PathVariable UUID userId,
+            @RequestHeader("X-User-Id") UUID authenticatedUserId
     ){
-        int count = statsService.getTotalApplications(userId);
+        if (!userId.equals(authenticatedUserId)) return forbidden();
+        int count = statsService.getTotalApplications(authenticatedUserId);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -127,5 +139,10 @@ public class ApplicationStatsController {
                         count
                 )
         );
+    }
+
+    private <T> ResponseEntity<ApiResponse<T>> forbidden() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiResponse.failure("You are not authorized to access this user's data", null));
     }
 }

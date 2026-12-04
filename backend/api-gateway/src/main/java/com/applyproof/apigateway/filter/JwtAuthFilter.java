@@ -5,18 +5,20 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @Component
 public class JwtAuthFilter implements GlobalFilter, Ordered {
@@ -27,8 +29,11 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             "/api/v1/auth/refresh",
             "/api/v1/auth/login",
             "/api/v1/auth/sign-up",
-            "/api/v1/auth/register"
+            "/api/v1/auth/register",
+            "/api/v1/auth/logout"
     );
+    private static final String ACCESS_COOKIE = "access_token";
+    private static final String USER_ID_HEADER = "X-User-Id";
 
     private final WebClient webClient;
 
@@ -41,47 +46,80 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        ServerHttpRequest request = exchange.getRequest();
+        String path = request.getURI().getPath();
 
-        return chain.filter(exchange);
+        if (
+                "OPTIONS".equalsIgnoreCase(request.getMethod().name())
+                || PUBLIC_PATHS.contains(path)
+                ||  path.startsWith("/api/v1/applications/health")
+                || path.startsWith("/api/v1/analytics/health")
+                || path.startsWith("/api/v1/auth/health")
+                || path.startsWith("/api/v1/mail/health")
+        ) {
+            return chain.filter(exchange);
+        }
 
-//      TODO: uncomment this after implement all the API in the frontend
+        HttpCookie accessCookie = request.getCookies().getFirst(ACCESS_COOKIE);
+        if (accessCookie == null || accessCookie.getValue().isBlank()) {
+            return unauthorized(exchange);
+        }
 
-//        ServerHttpRequest request = exchange.getRequest();
-//        String path = request.getURI().getPath();
-//
-//        if (request.getMethod() == HttpMethod.OPTIONS || PUBLIC_PATHS.contains(path)) {
-//            return chain.filter(exchange);
-//        }
-//
-//        String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-//        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-//            return unauthorized(exchange);
-//        }
-//
-//        return webClient.get()
-//                .uri("/api/v1/auth/validate")
-//                .header(HttpHeaders.AUTHORIZATION, authHeader)
-//                .retrieve()
-//                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
-//                .map(body -> String.valueOf(body.getOrDefault("userId", "")))
-//                .onErrorResume(WebClientResponseException.class, e -> Mono.just(""))
-//                .defaultIfEmpty("")
-//                .flatMap(userId -> {
-//                    if (userId.isEmpty()) {
-//                        return unauthorized(exchange);
-//                    }
-//                    ServerHttpRequest mutated = request.mutate()
-//                            .headers(h -> {
-//                                h.remove("X-User-Id");   // never trust a client-supplied value
-//                                h.add("X-User-Id", userId);
-//                            })
-//                            .build();
-//                    return chain.filter(exchange.mutate().request(mutated).build());
-//                });
+        return webClient.get()
+                .uri("/api/v1/auth/validate")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessCookie.getValue())
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, String>>() {})
+                .defaultIfEmpty(Map.of())
+                .flatMap(body -> {
+                    String userId = body.get("userId");
+                    if (!isUserId(userId)) {
+                        return unauthorized(exchange);
+                    }
+
+                    ServerHttpRequest authenticatedRequest = request.mutate()
+                            .headers(headers -> {
+                                headers.remove(USER_ID_HEADER);
+                                headers.remove(HttpHeaders.AUTHORIZATION);
+                                headers.set(USER_ID_HEADER, userId);
+                            })
+                            .build();
+                    return chain.filter(exchange.mutate().request(authenticatedRequest).build());
+                })
+                .onErrorResume(WebClientResponseException.class, error -> {
+                    if (error.getStatusCode().value() == HttpStatus.UNAUTHORIZED.value()
+                            || error.getStatusCode().value() == HttpStatus.FORBIDDEN.value()) {
+                        return unauthorized(exchange);
+                    }
+                    return badGateway(exchange);
+                })
+                .onErrorResume(WebClientRequestException.class, error -> serviceUnavailable(exchange));
+    }
+
+    private boolean isUserId(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return false;
+        }
+        try {
+            UUID.fromString(userId);
+            return true;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
 
     private Mono<Void> unauthorized(ServerWebExchange exchange) {
         exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+        return exchange.getResponse().setComplete();
+    }
+
+    private Mono<Void> badGateway(ServerWebExchange exchange) {
+        exchange.getResponse().setStatusCode(HttpStatus.BAD_GATEWAY);
+        return exchange.getResponse().setComplete();
+    }
+
+    private Mono<Void> serviceUnavailable(ServerWebExchange exchange) {
+        exchange.getResponse().setStatusCode(HttpStatus.SERVICE_UNAVAILABLE);
         return exchange.getResponse().setComplete();
     }
 

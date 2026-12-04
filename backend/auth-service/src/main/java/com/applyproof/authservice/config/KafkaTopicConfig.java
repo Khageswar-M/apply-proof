@@ -10,8 +10,9 @@ public class KafkaTopicConfig {
 
     @Bean
     public NewTopic kafkaMailTopic(){
-        return TopicBuilder.name("mail-topic")
-                .partitions(1)
+//        return TopicBuilder.name("mail-topic")
+        return TopicBuilder.name("mail-event")
+                .partitions(2)
                 .replicas(1)
                 .build();
     }

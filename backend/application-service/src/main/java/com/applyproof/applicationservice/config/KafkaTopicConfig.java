@@ -11,7 +11,7 @@ public class KafkaTopicConfig {
     @Bean
     public NewTopic analyticUpdateTopic(){
         return TopicBuilder.name("analytic-apply-count-event")
-                .partitions(1)
+                .partitions(2)
                 .replicas(1)
                 .build();
     }

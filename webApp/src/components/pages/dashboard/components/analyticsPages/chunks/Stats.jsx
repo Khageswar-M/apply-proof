@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import HeatMap from '@uiw/react-heat-map'
 import analyticsService from '../../../../../../services/analyticsService'
-
-const DEFAULT_USER_ID = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30'
+import { getStoredUserId } from '../../../../../utils/userStorage'
 
 const RECT = 12
 const SPACE = 3
@@ -27,7 +26,7 @@ export const toHeatmapData = (stats = [], startKey = '', endKey = '9999/99/99') 
         .map(({ date, count }) => ({ date: String(date).slice(0, 10).replace(/-/g, '/'), count }))
         .filter((d) => d.count > 0 && d.date >= startKey && d.date <= endKey)
 
-const Stats = ({ userId = DEFAULT_USER_ID }) => {
+const Stats = ({ userId = getStoredUserId() }) => {
     const scrollRef = useRef(null)
     const [stats, setStats] = useState([])
     const [loading, setLoading] = useState(true)
@@ -41,12 +40,15 @@ const Stats = ({ userId = DEFAULT_USER_ID }) => {
             setError('')
             try {
                 const res = await analyticsService.getApplicationStatsByUserId(userId)
-                // works whether responseGateway returns the axios response or the body
+                if (!res?.success) {
+                    throw res?.error || new Error(res?.message || 'Failed to load stats.')
+                }
+
                 const body = res?.data
                 const list = (Array.isArray(body) ? body : body?.data) || []
                 if (!cancelled) setStats(list)
             } catch (err) {
-                if (!cancelled) setError(err?.response?.data?.message || 'Failed to load stats.')
+                if (!cancelled) setError(err?.message || 'Failed to load stats.')
             } finally {
                 if (!cancelled) setLoading(false)
             }

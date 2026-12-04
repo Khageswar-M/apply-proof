@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux';
-import { setUpdateDrawerOpen, setUpdateObject } from '../../../../../redux/appSlice';
+import { setUpdateDrawerOpen, setUpdateObject, setAppliedApplications } from '../../../../../redux/appSlice';
 import applicationService from '../../../../../../services/applicationService';
+import { getStoredUserId } from '../../../../../utils/userStorage';
 
 
 const JOB_BOARDS = [
@@ -12,8 +13,6 @@ const JOB_BOARDS = [
   { value: 'INSTAHYRE', label: 'Instahyre' },
   { value: 'CAREER_SITE', label: 'Career Site' },
 ];
-
-const DEFAULT_USER_ID = "a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30";
 
 const STATUSES = ['APPLIED', 'SHORTLISTED', 'INTERVIEW CALL', 'INTERVIEWED', 'FINAL ROUND', 'OFFER', 'REJECTED'];
 
@@ -101,7 +100,7 @@ const validate = (f, isEdit) => {
 /* ---------- request "records" ---------- */
 
 // matches CreateApplicationRequest in Java
-export const createApplicationRequest = (f, userId = DEFAULT_USER_ID) =>
+export const createApplicationRequest = (f, userId) =>
   Object.freeze({
     userId,
     companyName: f.companyName.trim(),
@@ -156,10 +155,11 @@ const Field = ({ label, htmlFor, required, optional, error, children }) => (
 /* ---------- form ---------- */
 const ApplicationFormInner = ({
   application,
-  userId = DEFAULT_USER_ID,
+  userId = getStoredUserId(),
   onSuccess, // optional: called with (savedApplication, isEdit) so the parent can refresh the list
 }) => {
   const dispatch = useDispatch();
+  const appliedApplications = useSelector((state) => state.app.appliedApplications);
   const isEdit = !!application;
 
   const baseForm = () => (isEdit ? formFromApplication(application) : initialForm());
@@ -221,6 +221,24 @@ const ApplicationFormInner = ({
       }
 
       onSuccess?.(result.data, isEdit);
+
+      if (isEdit) {
+        const updates = updateApplicationRequest(form);
+        const savedApplication = result.data && typeof result.data === 'object'
+          ? result.data
+          : { ...application, ...updates };
+
+        dispatch(setAppliedApplications(
+          (Array.isArray(appliedApplications) ? appliedApplications : []).map((item) =>
+            item.id === application.id ? savedApplication : item
+          )
+        ));
+      } else if (result.data && typeof result.data === 'object') {
+        dispatch(setAppliedApplications([
+          result.data,
+          ...(Array.isArray(appliedApplications) ? appliedApplications : [])
+        ]));
+      }
 
       if (isEdit) {
         closeDrawer();
@@ -405,7 +423,7 @@ const ApplicationForm = (props) => {
 
   return (
     <ApplicationFormInner
-      key={updateObject?.id ?? props.userId ?? DEFAULT_USER_ID}
+      key={updateObject?.id ?? props.userId ?? getStoredUserId() ?? 'new-application'}
       application={updateObject}
       {...props}
     />

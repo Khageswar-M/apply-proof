@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/> <!-- lookup parent from repository -->
+    </parent>
+    <groupId>com.applyproof</groupId>
+    <artifactId>apply-proof-testing</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>apply-proof-testing</name>
+    <description>apply-proof-testing</description>
+    <url/>
+    <licenses>
+        <license/>
+    </licenses>
+    <developers>
+        <developer/>
+    </developers>
+    <scm>
+        <connection/>
+        <developerConnection/>
+        <tag/>
+        <url/>
+    </scm>
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+    <dependencies>
+
+        <!-- JUnit 5 + Mockito + Spring Test utilities -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- H2 Database -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- application-service Module -->
+        <dependency>
+            <groupId>com.applyproof</groupId>
+            <artifactId>application-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- analytic-service Module -->
+        <dependency>
+            <groupId>com.applyproof</groupId>
+            <artifactId>analytic-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- auth-service Module -->
+        <dependency>
+            <groupId>com.applyproof</groupId>
+            <artifactId>auth-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- mail-service Module -->
+        <dependency>
+            <groupId>com.applyproof</groupId>
+            <artifactId>mail-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+    </dependencies>
+
+
+
+    <build>
+
+        <plugins>
+
+
+    <!-- Compile using Java 21 -->
+    <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+        <configuration>
+            <release>21</release>
+        </configuration>
+    </plugin>
+
+    <!-- Run unit tests -->
+    <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.3</version>
+        <configuration>
+            <argLine>
+                -javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/1.18.17/byte-buddy-agent-1.18.17.jar
+            </argLine>
+        </configuration>
+    </plugin>
+
+    <!-- Run integration tests separately -->
+    <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.5.3</version>
+        <executions>
+            <execution>
+                <goals>
+                    <goal>integration-test</goal>
+                    <goal>verify</goal>
+                </goals>
+            </execution>
+        </executions>
+    </plugin>
+
+</plugins>
+
+    </build>
+
+</project>

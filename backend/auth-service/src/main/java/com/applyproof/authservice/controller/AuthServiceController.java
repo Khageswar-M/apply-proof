@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -92,11 +93,16 @@ public class AuthServiceController {
 
         try {
             String token = header.substring(7);
-            if (!jwtUtil.isAccessToken(token)) {            // rejects refresh tokens
+            if (!jwtUtil.isAccessToken(token)) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
-            return ResponseEntity.ok(Map.of("userId", jwtUtil.extractEmail(token)));
-        } catch (JwtException | IllegalArgumentException e) {   // expired, bad signature, malformed
+            String userId = jwtUtil.extractUserId(token);
+            if (userId == null || userId.isBlank()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            UUID.fromString(userId);
+            return ResponseEntity.ok(Map.of("userId", userId));
+        } catch (JwtException | IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
     }

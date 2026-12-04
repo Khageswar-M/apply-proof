@@ -1,0 +1,239 @@
+
+name: apply-proof-prod
+
+services:
+
+  # ---------------- MAIL SERVICE ----------------
+  mail-service:
+    image: mail-service:latest
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+      MAIL_FROM: ${MAIL_FROM}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      RESEND_HOST: ${RESEND_HOST}
+      RESEND_PORT: ${RESEND_PORT}
+      RESEND_USERNAME: ${RESEND_USERNAME}
+
+      # Aiven Kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+      SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL: ${SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL:-SASL_SSL}
+      SPRING_KAFKA_PROPERTIES_SASL_MECHANISM: ${SPRING_KAFKA_PROPERTIES_SASL_MECHANISM:-PLAIN}
+      KAFKA_USERNAME: ${KAFKA_USERNAME}
+      KAFKA_PASSWORD: ${KAFKA_PASSWORD}
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /app/certs/kafka-ca.pem
+      KAFKA_SSL_TRUSTSTORE_TYPE: PEM
+
+    volumes:
+      - ./certs/kafka-ca.pem:/app/certs/kafka-ca.pem:ro
+
+    networks:
+      - internal
+
+    restart: unless-stopped
+
+
+  # ---------------- AUTH SERVICE ----------------
+  auth-service:
+    image: auth-service:latest
+
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+      # Aiven MySQL
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_PORT: ${MYSQL_PORT}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_SSL_MODE: ${MYSQL_SSL_MODE:-REQUIRED}
+
+      # Upstash Redis
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_USERNAME: ${REDIS_USERNAME:-default}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_SSL: ${REDIS_SSL:-true}
+
+      # JWT
+      SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_ACCESS_TOKEN_EXP_MS: ${JWT_ACCESS_TOKEN_EXP_MS}
+      JWT_REFRESH_TOKEN_EXP_MS: ${JWT_REFRESH_TOKEN_EXP_MS}
+
+      # OTP
+      OTP_LENGTH: ${OTP_LENGTH}
+      OTP_EXPIRATION: ${OTP_EXPIRATION}
+
+      # Email
+      EMAIL_SUBJECT: ${EMAIL_SUBJECT}
+      EMAIL_BODY: ${EMAIL_BODY}
+
+      # Aiven Kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+      SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL: ${SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL:-SASL_SSL}
+      SPRING_KAFKA_PROPERTIES_SASL_MECHANISM: ${SPRING_KAFKA_PROPERTIES_SASL_MECHANISM:-PLAIN}
+      KAFKA_USERNAME: ${KAFKA_USERNAME}
+      KAFKA_PASSWORD: ${KAFKA_PASSWORD}
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /app/certs/kafka-ca.pem
+      KAFKA_SSL_TRUSTSTORE_TYPE: PEM
+
+    volumes:
+      - ./certs/kafka-ca.pem:/app/certs/kafka-ca.pem:ro
+
+    depends_on:
+      - mail-service
+
+    networks:
+      - internal
+
+    restart: unless-stopped
+
+
+  # ---------------- ANALYTIC SERVICE ----------------
+  analytic-service:
+    image: analytic-service:latest
+
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+      # Aiven MySQL
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_PORT: ${MYSQL_PORT}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_SSL_MODE: ${MYSQL_SSL_MODE:-REQUIRED}
+      SPRING_SQL_INIT_MODE: ${SPRING_SQL_INIT_MODE:-never}
+
+      # Upstash Redis
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_USERNAME: ${REDIS_USERNAME:-default}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_SSL: ${REDIS_SSL:-true}
+
+      # Aiven Kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+      SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL: ${SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL:-SASL_SSL}
+      SPRING_KAFKA_PROPERTIES_SASL_MECHANISM: ${SPRING_KAFKA_PROPERTIES_SASL_MECHANISM:-PLAIN}
+      KAFKA_USERNAME: ${KAFKA_USERNAME}
+      KAFKA_PASSWORD: ${KAFKA_PASSWORD}
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /app/certs/kafka-ca.pem
+      KAFKA_SSL_TRUSTSTORE_TYPE: PEM
+
+    volumes:
+      - ./certs/kafka-ca.pem:/app/certs/kafka-ca.pem:ro
+
+    networks:
+      - internal
+
+    restart: unless-stopped
+
+
+  # ---------------- APPLICATION SERVICE ----------------
+  application-service:
+    image: application-service:latest
+
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+      # Aiven MySQL
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_PORT: ${MYSQL_PORT}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_SSL_MODE: ${MYSQL_SSL_MODE:-REQUIRED}
+      SPRING_SQL_INIT_MODE: ${SPRING_SQL_INIT_MODE:-never}
+
+      # Upstash Redis
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_USERNAME: ${REDIS_USERNAME:-default}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_SSL: ${REDIS_SSL:-true}
+
+      # Aiven Kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+      SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL: ${SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL:-SASL_SSL}
+      SPRING_KAFKA_PROPERTIES_SASL_MECHANISM: ${SPRING_KAFKA_PROPERTIES_SASL_MECHANISM:-PLAIN}
+      KAFKA_USERNAME: ${KAFKA_USERNAME}
+      KAFKA_PASSWORD: ${KAFKA_PASSWORD}
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /app/certs/kafka-ca.pem
+      KAFKA_SSL_TRUSTSTORE_TYPE: PEM
+
+      # Internal gRPC
+      ANALYTIC_SERVICE_ADDRESS: analytic-service
+      ANALYTIC_SERVICE_GRPC_PORT: 9001
+
+    volumes:
+      - ./certs/kafka-ca.pem:/app/certs/kafka-ca.pem:ro
+
+    depends_on:
+      - analytic-service
+
+    networks:
+      - internal
+
+    restart: unless-stopped
+
+
+  # ---------------- API GATEWAY ----------------
+  api-gateway:
+    image: api-gateway:latest
+
+    ports:
+      - "4004:4004"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+      # Internal service URLs
+      AUTH_SERVICE_URL: http://auth-service:4003
+      APPLICATION_SERVICE_URL: http://application-service:4000
+      ANALYTIC_SERVICE_URL: http://analytic-service:4001
+      MAIL_SERVICE_URL: http://mail-service:4002
+
+      # Upstash Redis
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_USERNAME: ${REDIS_USERNAME:-default}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_SSL: ${REDIS_SSL:-true}
+
+      # CORS
+      APP_CORS_ALLOWED_ORIGIN: ${APP_CORS_ALLOWED_ORIGIN}
+
+      # IP rate limit
+      RATE_LIMIT_IP_REPLENISH_RATE: ${RATE_LIMIT_IP_REPLENISH_RATE:-20}
+      RATE_LIMIT_IP_BURST_CAPACITY: ${RATE_LIMIT_IP_BURST_CAPACITY:-40}
+
+      # Application rate limit
+      RATE_LIMIT_APPLICATION_REPLENISH_RATE: ${RATE_LIMIT_APPLICATION_REPLENISH_RATE:-5}
+      RATE_LIMIT_APPLICATION_BURST_CAPACITY: ${RATE_LIMIT_APPLICATION_BURST_CAPACITY:-10}
+
+      # Analytics rate limit
+      RATE_LIMIT_ANALYTICS_REPLENISH_RATE: ${RATE_LIMIT_ANALYTICS_REPLENISH_RATE:-3}
+      RATE_LIMIT_ANALYTICS_BURST_CAPACITY: ${RATE_LIMIT_ANALYTICS_BURST_CAPACITY:-6}
+
+      # Mail rate limit
+      RATE_LIMIT_MAIL_REPLENISH_RATE: ${RATE_LIMIT_MAIL_REPLENISH_RATE:-1}
+      RATE_LIMIT_MAIL_BURST_CAPACITY: ${RATE_LIMIT_MAIL_BURST_CAPACITY:-3}
+
+    depends_on:
+      - auth-service
+      - application-service
+      - analytic-service
+      - mail-service
+
+    networks:
+      - internal
+
+    restart: unless-stopped
+
+
+# ---------------- NETWORK ----------------
+networks:
+  internal:
+    name: applyproof-prod-network
+    driver: bridge

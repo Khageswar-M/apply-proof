@@ -2,79 +2,9 @@ spring:
   application:
     name: application-service
 
-  kafka:
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
-
-  datasource:
-    #  FOR MYSQL CONFIGURATION
-    url: jdbc:mysql://localhost:${MYSQL_PORT}/${MYSQL_DATABASE}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    username: ${MYSQL_USER}
-    password: ${MYSQL_PASSWORD}
-
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: false
-    properties:
-      hibernate:
-        format_sql: true
-
-  sql:
-    init:
-      mode: always
-
-  #  kafka:
-#    bootstrap-servers: localhost:9092
-#    producer:
-#      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-#      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
-#      acks: all
-#      properties:
-#        enable.idempotence: true
-#app:
-#  kafka:
-#    topics:
-#      application-created: application.created.v1
-
-
-  #    FOR H2 INMEMORY DY CONFIGURATION
-#    url: jdbc:h2:mem:testdb
-#    driver-class-name: org.h2.Driver
-#    username: admin
-#    password:
-
-#  h2:
-#    console:
-#      enabled: true
-#      path: /h2-console
-
-#  jpa:
-#    database-platform: org.hibernate.dialect.H2Dialect
-#    hibernate:
-#      ddl-auto: update
-#    defer-datasource-initialization: true
-
-
-
-#  sql:
-#    init:
-#      mode: always
-#
-analytic:
-  service:
-    address: ${ANALYTIC_SERVICE_ADDRESS}
-    grpc:
-      port: ${ANALYTIC_SERVICE_GRPC_PORT}
-
-
-
-
 server:
   port: 4000
 
 logging:
   level:
-    root: info
+    root: INFO

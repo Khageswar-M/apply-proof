@@ -28,19 +28,20 @@ public class JwtUtil {
         this.refreshExpMs = refreshExpMs;
     }
 
-    public String generateAccessToken(String email){
-        return build(email, "access", accessExpMs);
+    public String generateAccessToken(String email, String userId){
+        return build(email, userId, "access", accessExpMs);
     }
 
-    public String generateRefreshToken(String email){
-        return build(email, "refresh", refreshExpMs);
+    public String generateRefreshToken(String email, String userId){
+        return build(email, userId, "refresh", refreshExpMs);
     }
 
-    private String build(String email, String type, long expMs){
+    private String build(String email, String userId, String type, long expMs){
         Date now = new Date();
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
                 .subject(email)
+                .claim("userId", userId)
                 .claim("type", type)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expMs))
@@ -54,6 +55,7 @@ public class JwtUtil {
     }
 
     public String extractEmail(String token) { return parse(token).getSubject(); }
+    public String extractUserId(String token) { return parse(token).get("userId", String.class); }
     public String extractJti(String token) { return parse(token).getId(); }
     public Date extractExpiration(String token) { return parse(token).getExpiration(); }
 

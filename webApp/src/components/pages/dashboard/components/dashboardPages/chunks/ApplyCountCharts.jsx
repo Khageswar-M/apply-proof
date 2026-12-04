@@ -15,8 +15,7 @@ import {
 } from '@/components/ui/chart';
 
 import analyticsService from '../../../../../../services/analyticsService'; // adjust path
-
-const DEFAULT_USER_ID = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30';
+import { getStoredUserId } from '../../../../../utils/userStorage';
 
 const chartConfig = {
     applications: {
@@ -76,7 +75,7 @@ const buildMonthly = (countByDay, count) => {
     return rows;
 };
 
-const ApplyCountCharts = ({ userId = DEFAULT_USER_ID }) => {
+const ApplyCountCharts = ({ userId = getStoredUserId() }) => {
     const [period, setPeriod] = useState(0);
     const [countByDay, setCountByDay] = useState({}); // { "2026-11-10": 8 }
     const [loading, setLoading] = useState(true);
@@ -90,7 +89,10 @@ const ApplyCountCharts = ({ userId = DEFAULT_USER_ID }) => {
             setError('');
             try {
                 const res = await analyticsService.getApplicationStatsByUserId(userId);
-                // works whether responseGateway returns the axios response or the body
+                if (!res?.success) {
+                    throw res?.error || new Error(res?.message || 'Failed to load stats.');
+                }
+
                 const body = res?.data;
                 const list = (Array.isArray(body) ? body : body?.data) || [];
 
@@ -101,7 +103,7 @@ const ApplyCountCharts = ({ userId = DEFAULT_USER_ID }) => {
                 }
             } catch (err) {
                 if (!cancelled) {
-                    setError(err?.response?.data?.message || 'Failed to load stats.');
+                    setError(err?.message || 'Failed to load stats.');
                 }
             } finally {
                 if (!cancelled) setLoading(false);

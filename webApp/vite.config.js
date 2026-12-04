@@ -13,5 +13,11 @@ export default defineConfig({
     alias: {
       "@": path.resolve(process.cwd(), "src")
     }
+  },
+
+  server: {
+    host: '0.0.0.0',
+    port: 8080,
+    strictPort: true
   }
 });

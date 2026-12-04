@@ -16,13 +16,13 @@ public class CookieUtil {
     @Value("${app.cookie.secure}") private boolean secure;
     @Value("${app.cookie.same-site}") private String sameSite;
     @Value("${jwt.access.expiration-ms}") private long accessExpMs;
-    @Value("${jwt.access.expiration-ms}") private long refreshExpMs;
+    @Value("${jwt.refresh.expiration-ms}") private long refreshExpMs;
 
     public ResponseCookie accessCookie(String token){
         return build(ACCESS_COOKIE, token, "/", Duration.ofMillis(accessExpMs));
     }
 
-    // path "/auth" means the browser sends it only to refresh/logout, not every API call
+    // Restrict the refresh credential to auth endpoints instead of every API request.
     public ResponseCookie refreshCookie(String token){
         return build(REFRESH_COOKIE, token, REFRESH_PATH, Duration.ofMillis(refreshExpMs));
     }

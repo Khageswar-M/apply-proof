@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import analyticsService from '../../../../../../services/analyticsService'; // adjust path
 import applicationService from '../../../../../../services/applicationService'; // adjust path
-
-const DEFAULT_USER_ID = 'a12f5e90-7b3c-4d81-9a62-1f8e0c5b7d30';
+import { getStoredUserId } from '../../../../../utils/userStorage';
 
 // statuses that count as an "active round"
 const INTERVIEW_STATUSES = ['INTERVIEW_CALL', 'INTERVIEWED', 'FINAL_ROUND'];
@@ -11,7 +10,6 @@ const INTERVIEW_STATUSES = ['INTERVIEW_CALL', 'INTERVIEWED', 'FINAL_ROUND'];
 const pad = (n) => String(n).padStart(2, '0');
 const toDayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-// works whether responseGateway returns the axios response or the body
 const unwrapList = (res) => {
     const body = res?.data;
     return (Array.isArray(body) ? body : body?.data) || [];
@@ -25,7 +23,7 @@ const joinCompanies = (apps, max = 3) => {
     return names.length > max ? `${shown} +${names.length - max}` : shown;
 };
 
-const Cards = ({ userId = DEFAULT_USER_ID, weeklyGoal = 7 }) => {
+const Cards = ({ userId = getStoredUserId(), weeklyGoal = 7 }) => {
     const [stats, setStats] = useState([]);
     const [applications, setApplications] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -42,13 +40,18 @@ const Cards = ({ userId = DEFAULT_USER_ID, weeklyGoal = 7 }) => {
                     analyticsService.getApplicationStatsByUserId(userId),
                     applicationService.getApplicationsByUserId(userId),
                 ]);
+                const failedResponse = [statsRes, appsRes].find((res) => !res?.success);
+                if (failedResponse) {
+                    throw failedResponse.error || new Error(failedResponse.message || 'Failed to load summary.');
+                }
+
                 if (!cancelled) {
                     setStats(unwrapList(statsRes));
                     setApplications(unwrapList(appsRes));
                 }
             } catch (err) {
                 if (!cancelled) {
-                    setError(err?.response?.data?.message || 'Failed to load summary.');
+                    setError(err?.message || 'Failed to load summary.');
                 }
             } finally {
                 if (!cancelled) setLoading(false);
