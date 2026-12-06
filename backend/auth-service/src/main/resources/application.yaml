@@ -16,7 +16,7 @@ app:
 
   cookie:
     secure: true
-    same-site: Strict
+    same-site: None
 
 jwt:
   secret:
