@@ -17,10 +17,11 @@ const Head = ({
                 <h1 className="text-lg font-semibold tracking-tight text-slate-900">
                     Applications
                 </h1>
-
-                <span className="shrink-0 text-[10px] font-medium text-slate-500">
+            
+            {/*<span className="shrink-0 text-[10px] font-medium text-slate-500">
                     ({totalApplications} total)
-                </span>
+                </span> */}
+                
             </div>
 
 
