@@ -1,0 +1,134 @@
+
+name: ApplyProof Backend CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/applyproof-ci-cd.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: applyproof-backend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+
+  # ---------------------------------------------
+  # 1. BUILD AND TEST
+  # ---------------------------------------------
+  unit-tests:
+    name: Backend Unit Tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/**/pom.xml
+
+      - name: Build service modules
+        run: >-
+          mvn -B -pl apply-proof-testing -am clean install
+          -DskipTests
+          -Dspring-boot.repackage.skip=true
+
+      - name: Run centralized unit tests
+        run: mvn -B -pl apply-proof-testing verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: backend/apply-proof-testing/target/surefire-reports
+          if-no-files-found: warn
+
+  # ---------------------------------------------
+  # 2. BUILD AND PUSH DOCKER IMAGES
+  # ---------------------------------------------
+  build-and-push:
+    name: Build ${{ matrix.service }} Image
+    runs-on: ubuntu-latest
+    needs: unit-tests
+
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - service: api-gateway
+            image: applyproof-api-gateway
+
+          - service: application-service
+            image: applyproof-application-service
+
+          - service: analytic-service
+            image: applyproof-analytic-service
+
+          - service: auth-service
+            image: applyproof-auth-service
+
+          - service: mail-service
+            image: applyproof-mail-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push ARM64 image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend/${{ matrix.service }}
+          file: ./backend/${{ matrix.service }}/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            khageswarmaharana/${{ matrix.image }}:latest
+            khageswarmaharana/${{ matrix.image }}:${{ github.sha }}
+
+  # ---------------------------------------------
+  # 3. DEPLOY TO AWS EC2
+  # ---------------------------------------------
+  deploy:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    steps:
+      - name: Deploy latest images on EC2
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          script: |
+            bash /home/ubuntu/ApplyProof/deploy.sh ${{ github.sha }}
